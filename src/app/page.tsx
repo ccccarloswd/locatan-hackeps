@@ -65,7 +65,7 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pb-24 pt-20 text-center lg:pt-28">
+      <section className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pb-24 pt-8 text-center lg:pt-12">
         <h1 style={{ "--d": "150ms" } as CSSProperties} className="reveal text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
           Dónde implantar tu negocio,
           <br />
