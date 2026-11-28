@@ -163,15 +163,9 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const styleLabels = useCallback(
     (map: MaplibreMap, light: boolean) => {
       const layers = map.getStyle().layers ?? [];
-      // Ríos y agua más visibles por encima del gradiente
-      if (map.getLayer("waterway")) {
-        map.setPaintProperty("waterway", "line-color", light ? "#0284c7" : "#7dd3fc");
-        map.setPaintProperty("waterway", "line-opacity", 0.85);
-      }
-      if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", light ? "#bae6fd" : "#0c4a6e");
       // Solo ríos, agua y comarcas: se ocultan carreteras, tren, pistas, edificios y fronteras de provincia
       for (const l of layers)
-        if (/^(road|bridge|tunnel|rail|aeroway|building|roadname|housenumber|boundary_county|boundary_state)/.test(l.id))
+        if (/^(road|bridge|tunnel|rail|aeroway|building|roadname|housenumber)/.test(l.id))
           map.setLayoutProperty(l.id, "visibility", "none");
       for (const l of layers) {
         if (l.type !== "symbol" || !/place|label/i.test(l.id)) continue;
@@ -324,7 +318,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
               id="comarca-outline"
               type="line"
               filter={["==", ["get", "kind"], "outline"]}
-              paint={{ "line-color": isLight ? "#0f172a" : "#f8fafc", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 11, 2] }}
+              paint={{ "line-color": isLight ? "#94a3b8" : "#475569", "line-opacity": 0.9, "line-dasharray": [2, 1.5], "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 11, 2] }}
             />
             <Layer
               id="comarca-label"

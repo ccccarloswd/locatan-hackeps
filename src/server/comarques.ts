@@ -55,7 +55,7 @@ export function getComarques(): ComarquesGeoJSON {
   const grid = JSON.parse(readFileSync(GRID_FILE, "utf-8")) as { points: { id: string }[] };
   // Crecimiento por anillos: en cada pasada, las celdas pendientes toman la comarca más votada entre sus
   // 6 vecinas. Así las franjas sin descargar se reparten por cercanía y no quedan "fiordos" en los contornos.
-  for (let pass = 0; pass < 12; pass++) {
+  for (let pass = 0; pass < 3; pass++) {
     const fills: [string, string][] = [];
     for (const { id } of grid.points) {
       if (comarcaOf.has(id) || outside.has(id)) continue;
