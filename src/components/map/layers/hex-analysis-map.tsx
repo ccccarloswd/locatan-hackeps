@@ -124,7 +124,9 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
     return [[w, n], [e, n], [e, sLat], [w, sLat]] as [[number, number], [number, number], [number, number], [number, number]];
   }, [heat]);
 
-  const height = (s: Site) => (400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0)) * markerScale;
+  // Tamaño por puesto: 1.º un poco más grande que el 2.º, este que el 3.º; el resto, iguales
+  const rankSize = (rank: number | null) => (rank === 1 ? 1.3 : rank === 2 ? 1.2 : rank === 3 ? 1.1 : 1);
+  const height = (s: Site) => (400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0)) * markerScale * rankSize(s.rank);
 
   // Contornos y nombres de comarca (se piden una vez)
   useEffect(() => {
@@ -257,11 +259,11 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
       }),
 
       // 2. Columnas 3D del top 10 (altura = puntuación)
-      new ColumnLayer<Site>({
-        id: "top-columns",
-        data: columns,
+      ...[1, 2, 3, null].map((r) => new ColumnLayer<Site>({
+        id: `top-columns-${r ?? "rest"}`,
+        data: columns.filter((c) => (r === null ? (c.rank ?? 99) > 3 : c.rank === r)),
         diskResolution: 6,
-        radius: 420 * markerScale,
+        radius: 420 * markerScale * rankSize(r),
         extruded: is3D,
         pickable: true,
         elevationScale: is3D ? 1 : 0,
@@ -273,7 +275,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id, isLight], getElevation: [selectedSiteId, markerScale] },
         onHover,
         onClick,
-      }),
+      })),
 
       // 3. Balizas giratorias sobre el top 5 y el seleccionado
       new SimpleMeshLayer<Site>({
@@ -285,7 +287,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         getPosition: (s) => [s.lng, s.lat, height(s) + 220 * markerScale],
         getColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...pillarRgb(s.rank), 255] as RGBA),
         getOrientation: (s) => [0, (spin + (s.rank ?? 1) * 45) % 360, 0],
-        getScale: (s) => (s.id === selectedSiteId ? [1.3, 1.3, 1.3] : [1, 1, 1]),
+        getScale: (s) => { const k = rankSize(s.rank) * (s.id === selectedSiteId ? 1.2 : 1); return [k, k, k]; },
         material: { ambient: 0.55, diffuse: 0.85, shininess: 64, specularColor: [255, 255, 255] },
         updateTriggers: { getOrientation: [spin], getColor: [selectedSiteId, isLight], getScale: [selectedSiteId], getPosition: [selectedSiteId, markerScale] },
         onHover,
