@@ -157,6 +157,8 @@ Mastra (agente) · Gemini (modelo) · Auth0 (login, al final) · Tiger Data (Pos
 - [ ] Revisar que todas las plantillas solo usen campos de `src/lib/locatan/fields.ts` (los precalculados).
 - [ ] Modelo del agente: ahora `gemini-flash-lite-latest`. `gemini-3.8-flash` razona mejor pero tarda ~50-200 s y su plan gratuito solo da **20 peticiones/día** (se agotó el 28/11). Para la demo: valorar activar facturación en Google AI Studio o reutilizar interpretaciones guardadas.
 - [ ] **Suelo industrial:** una nave de 15.000 m² salió en 1.ª posición en Barcelona ciudad, donde no hay suelo disponible. Locatan no tiene "suelo industrial disponible" → añadir un requisito/aviso (p. ej. excluir `land_cover_class = built_up` con densidad de población muy alta) o que la IA lo tenga en cuenta para naves grandes.
+- [ ] **Estabilidad de la IA (cuando tengamos el modelo definitivo):** ya hay temperatura 0 y caché (misma propuesta = mismo resultado). Con Lite, 3 ejecuciones sin caché dan región/requisitos/top 5 distintos (`AI_CACHE=off npm run stability -- 3 "..."`). Si el modelo final sigue variando: (1) reglas frontera aplicadas en el validador (p. ej. requisito de pendiente ≤ 15° → aviso), (2) región por tabla fija provincia → comarcas, (3) consenso de 3 respuestas en paralelo.
+- [ ] **Top repetido:** varias celdas del mismo municipio copan el top 10 → valorar máximo 2 por municipio en el top que se muestra/explica.
 
 ### Punto de unión
 La interfaz carga un mock (`data/sample/mocks/analysis.agrifood.json`). Cuando `/api/analysis` esté listo, se cambia la carga por la llamada: **mismo tipo `Analysis`**, la interfaz no se toca.
