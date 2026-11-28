@@ -10,6 +10,7 @@ import { AlertTriangle, ArrowLeft, Award, CheckCircle2, Database, Search, Sparkl
 import type { Analysis, Criterion, FieldValue, Site } from "@/domain/criteria/types";
 import { groupLabel } from "@/domain/criteria/groups";
 import { formatValue } from "@/agent/explainer-context";
+import { pillarRgb, rgbCss } from "@/components/map/colors";
 
 export interface SiteInspectorPanelProps {
   analysis: Analysis;
@@ -146,7 +147,12 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold ${s.rank === 1 ? "bg-amber-500 text-white" : "bg-white/10 text-slate-300"}`}>{s.rank}</span>
+                        <span
+                          className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold ${s.rank! <= 3 ? "text-slate-950" : "bg-white/10 text-slate-300"}`}
+                          style={s.rank! <= 3 ? { background: rgbCss(pillarRgb(s.rank)) } : undefined}
+                        >
+                          {s.rank}
+                        </span>
                         <div>
                           <div className="text-sm font-semibold">{s.municipality}</div>
                           <div className="text-[11px] text-slate-400">{s.comarca}</div>

@@ -19,10 +19,8 @@ import { Box, Compass, Filter, Moon, RotateCcw, Sun } from "lucide-react";
 import type { Analysis, MapCell, Site } from "@/domain/criteria/types";
 import { create3DBeaconMesh } from "../pin-mesh";
 import { buildHeatRaster, rampCss } from "../heat-raster";
+import { pillarRgb, REST_COLOR, TOP3_COLORS } from "../colors";
 
-/** Acento para los sitios del top (naranja de la paleta validada; contraste y daltonismo OK frente al azul). */
-const ACCENT_DARK: [number, number, number] = [217, 89, 38]; // #d95926
-const ACCENT_LIGHT: [number, number, number] = [235, 104, 52]; // #eb6834
 
 // Turbopack no sirve el worker de MapLibre: lo servimos desde /public (lo copia `npm install`, ver postinstall)
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -269,7 +267,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         elevationScale: is3D ? 1 : 0,
         getPosition: (s) => [s.lng, s.lat],
         getElevation: height,
-        getFillColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...(isLight ? ACCENT_LIGHT : ACCENT_DARK), s.id === hovered?.cell.id ? 255 : 235] as RGBA),
+        getFillColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...pillarRgb(s.rank), s.id === hovered?.cell.id ? 255 : 235] as RGBA),
         material: { ambient: 0.6, diffuse: 0.7, shininess: 48, specularColor: [255, 255, 255] },
         transitions: { getElevation: 500, getFillColor: 250 },
         updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id, isLight], getElevation: [selectedSiteId, markerScale] },
@@ -285,7 +283,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         pickable: true,
         sizeScale: 320 * markerScale,
         getPosition: (s) => [s.lng, s.lat, height(s) + 220 * markerScale],
-        getColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...(isLight ? ACCENT_LIGHT : ACCENT_DARK), 255] as RGBA),
+        getColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...pillarRgb(s.rank), 255] as RGBA),
         getOrientation: (s) => [0, (spin + (s.rank ?? 1) * 45) % 360, 0],
         getScale: (s) => (s.id === selectedSiteId ? [1.3, 1.3, 1.3] : [1, 1, 1]),
         material: { ambient: 0.55, diffuse: 0.85, shininess: 64, specularColor: [255, 255, 255] },
@@ -368,7 +366,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
                       isSel ? "bg-sky-600 text-white ring-2 ring-white" : isLight ? "bg-white/95 text-slate-900 ring-1 ring-slate-900/10" : "bg-slate-900/90 text-slate-100 ring-1 ring-white/15"
                     }`}
                   >
-                    <span className="rounded-full bg-emerald-500/20 px-1.5 text-[10px] font-bold text-emerald-400">#{s.rank}</span>
+                    <span className="rounded-full px-1.5 text-[10px] font-bold text-slate-950" style={{ background: `rgb(${pillarRgb(s.rank).join(",")})` }}>#{s.rank}</span>
                     <span>{s.municipality}</span>
                     <span className="opacity-60">{s.score.toFixed(1)}</span>
                   </div>
@@ -433,7 +431,10 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
           <span>Más apta</span>
         </div>
         <div className="mt-1.5 flex items-center gap-3 opacity-80">
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: "#d95926" }} /> Top {TOP_BEACONS}</span>
+          {TOP3_COLORS.map((c, i) => (
+            <span key={i} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: `rgb(${c.join(",")})` }} /> {i + 1}.º</span>
+          ))}
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: `rgb(${REST_COLOR.join(",")})` }} /> Top 10</span>
           <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-slate-500/60" /> Descartada</span>
         </div>
       </div>
