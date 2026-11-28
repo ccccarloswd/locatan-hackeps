@@ -272,7 +272,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         getElevation: height,
         getFillColor: (s) => [...pillarRgb(s.rank), s.id === hovered?.cell.id || s.id === selectedSiteId ? 255 : 235] as RGBA, // el seleccionado mantiene su color (oro, plata, bronce...)
         material: { ambient: 0.6, diffuse: 0.7, shininess: 48, specularColor: [255, 255, 255] },
-        transitions: { getElevation: 500, getFillColor: 250 },
+        transitions: { getFillColor: 250 }, // sin transición de altura: así sigue al zoom al instante
         updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id, isLight], getElevation: [selectedSiteId, markerScale] },
         onHover,
         onClick,
