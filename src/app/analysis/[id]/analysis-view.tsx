@@ -7,8 +7,9 @@
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, Loader2, Sparkles, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Columns3, Loader2, Sparkles, XCircle } from "lucide-react";
 import { HexAnalysisMap } from "@/components/map";
+import { CompareDialog } from "@/components/compare/compare-dialog";
 import { OpportunitiesView } from "@/components/opportunities/opportunities-view";
 import { SiteInspectorPanel } from "@/components/panel/site-inspector-panel";
 import type { Analysis, Site } from "@/domain/criteria/types";
@@ -27,6 +28,7 @@ export function AnalysisView({ id }: { id: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [extraSite, setExtraSite] = useState<Site | null>(null);
   const [seconds, setSeconds] = useState(0);
+  const [comparing, setComparing] = useState(false);
 
   // Pregunta el estado hasta que termina
   useEffect(() => {
@@ -99,7 +101,17 @@ export function AnalysisView({ id }: { id: string }) {
     <main className="flex h-screen w-screen flex-col gap-3 overflow-hidden bg-slate-950 p-3 lg:flex-row">
       <div className="relative h-[55vh] flex-1 lg:h-full">
         <HexAnalysisMap analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} />
+        {analysis.sites.length >= 2 && (
+          <button
+            type="button"
+            onClick={() => setComparing(true)}
+            className="absolute left-1/2 top-3 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg transition hover:bg-slate-200"
+          >
+            <Columns3 className="h-4 w-4" /> Comparar zonas
+          </button>
+        )}
       </div>
+      {comparing && <CompareDialog analysis={analysis} onClose={() => setComparing(false)} />}
       <div className="h-[45vh] w-full shrink-0 lg:h-full lg:w-[440px]">
         <SiteInspectorPanel analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} extraSite={extraSite} />
       </div>
