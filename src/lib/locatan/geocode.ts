@@ -1,7 +1,8 @@
 /** Geocodificación de Locatan (POST /v1/geocode, GRATIS). Solo servidor. */
 export type GeocodeResult = { lat: number; lng: number; address: string; precision: string | null; municipality: string | null; comarca: string | null };
 
-export async function geocode(address: string): Promise<GeocodeResult | null> {
+/** null = no existe; { coarse } = solo ha reconocido el municipio, no la calle. */
+export async function geocode(address: string): Promise<GeocodeResult | { coarse: string | null } | null> {
   const key = process.env.LOCATAN_API_KEY;
   if (!key) throw new Error("Falta LOCATAN_API_KEY en .env.local");
   const res = await fetch(`${process.env.LOCATAN_API ?? "https://www.locatan.com"}/v1/geocode`, {
@@ -10,7 +11,12 @@ export async function geocode(address: string): Promise<GeocodeResult | null> {
     body: JSON.stringify({ address }),
     signal: AbortSignal.timeout(20_000),
   });
-  if (res.status === 404 || res.status === 422) return null;
+  if (res.status === 422) {
+    const e = (await res.json().catch(() => ({})))?.error;
+    if (e?.code === "address_too_coarse") return { coarse: /\(([^)]+)\)/.exec(e.message ?? "")?.[1]?.split(",").pop()?.trim() ?? null };
+    return null;
+  }
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Locatan no ha podido localizar la dirección (HTTP ${res.status})`);
   const d = await res.json();
   if (typeof d.lat !== "number" || typeof d.lng !== "number") return null;

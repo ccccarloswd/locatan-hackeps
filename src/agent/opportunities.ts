@@ -63,11 +63,17 @@ type AiOpportunities = z.infer<ReturnType<typeof aiSchema>>;
 
 export class PlaceNotFoundError extends Error {}
 
-type Place = Omit<PlaceMatch<Zone>, "kind"> & { kind: PlaceMatch<Zone>["kind"] | "address"; lat?: number; lng?: number };
+type Place = Omit<PlaceMatch<Zone>, "kind"> & { kind: PlaceMatch<Zone>["kind"] | "address"; lat?: number; lng?: number; note?: string };
 
 /** Dirección concreta -> la zona precalculada (H3) donde cae. */
-async function placeFromAddress(address: string, zones: Zone[], h3Res: number): Promise<Place> {
+async function placeFromAddress(address: string, fallbackPlace: string | null, zones: Zone[], h3Res: number): Promise<Place> {
   const g = await geocode(address);
+  if (g && "coarse" in g) {
+    // Locatan no encuentra la calle pero sí el municipio: usamos el municipio y lo avisamos
+    const town = (fallbackPlace && findPlace(fallbackPlace, zones)) || (g.coarse && findPlace(g.coarse, zones));
+    if (!town) throw new PlaceNotFoundError(`No encuentro la dirección «${address}»`);
+    return { ...town, note: `No hemos localizado la calle exacta; se muestran los datos de ${town.name}.` };
+  }
   if (!g) throw new PlaceNotFoundError(`No encuentro la dirección «${address}»`);
   const cell = latLngToCell(g.lat, g.lng, h3Res);
   let zone = zones.find((z) => z.id === cell);
@@ -88,7 +94,7 @@ export async function findOpportunities(
 ): Promise<{ opportunities: Opportunities; ms: number; cached: boolean }> {
   const t0 = Date.now();
   const placeQuery = where.place;
-  const place: Place | null = where.address ? await placeFromAddress(where.address, zones, where.h3Res) : placeQuery ? findPlace(placeQuery, zones) : null;
+  const place: Place | null = where.address ? await placeFromAddress(where.address, placeQuery, zones, where.h3Res) : placeQuery ? findPlace(placeQuery, zones) : null;
   if (!place) throw new PlaceNotFoundError(placeQuery ? `No encuentro «${placeQuery}» entre los municipios y comarcas de Cataluña` : "No se indica ningún municipio, comarca ni dirección de Cataluña");
 
   const infos = getFieldInfos().filter((f) => f.type === "number");
@@ -148,7 +154,7 @@ export async function findOpportunities(
 
   return {
     opportunities: {
-      place: { name: place.name, comarca: place.comarca, kind: place.kind, zones: place.zones.length, lat: place.lat ?? c.lat, lng: place.lng ?? c.lng },
+      place: { name: place.name, comarca: place.comarca, kind: place.kind, zones: place.zones.length, note: place.note, lat: place.lat ?? c.lat, lng: place.lng ?? c.lng },
       profileSummary: ai.profileSummary,
       traits,
       businesses: businesses.sort((a, b) => b.fitPct - a.fitPct),

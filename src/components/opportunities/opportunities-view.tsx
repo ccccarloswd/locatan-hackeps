@@ -37,6 +37,7 @@ export function OpportunitiesView({ analysis }: { analysis: Analysis }) {
             <MapPin className="h-4 w-4" />{" "}
             {isAddress ? `${o.place.name} · datos de su zona (~5 km²)` : `${o.place.kind === "municipality" ? o.place.comarca ?? "" : "Comarca"} · ${o.place.zones} zonas analizadas`} · comparado con {o.businesses[0]?.of.toLocaleString("es-ES")} zonas de Cataluña
           </p>
+          {o.place.note && <p className="mt-3 inline-block rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">{o.place.note}</p>}
           <p className="mt-4 max-w-3xl text-slate-300">{o.profileSummary}</p>
           <p className="mt-2 text-xs text-slate-500">«{analysis.brief}»</p>
         </header>
