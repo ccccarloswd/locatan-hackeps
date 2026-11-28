@@ -34,8 +34,10 @@ export interface HexAnalysisMapProps {
   analysis: Analysis;
   selectedSiteId: string | null;
   onSelectSite: (siteId: string | null) => void;
-  /** Se llama una vez cuando el mapa y sus capas ya están pintados (para la transición desde el globo). */
-  onReady?: () => void;
+  /** Se llama una vez cuando el mapa ya está pintado, con su vista (para que el globo acabe en la misma). */
+  onReady?: (view: { lng: number; lat: number; zoom: number; offset: [number, number] }) => void;
+  /** Al pasar a true, transición suave a la vista 3/4 (tras la intro del globo). */
+  tiltTo3D?: boolean;
 }
 
 const BASEMAPS: Record<MapTheme, string> = {
@@ -48,6 +50,7 @@ const BASEMAPS: Record<MapTheme, string> = {
  */
 const FIRST_LINE_LAYER = "waterway";
 const CAMERA_3D = { pitch: 55, bearing: -25 };
+const CAT_BOUNDS: [[number, number], [number, number]] = [[0.16, 40.52], [3.33, 42.86]];
 const TOP_COLUMNS = 10;
 const TOP_BEACONS = 5;
 const TOP_LABELS = 3;
@@ -76,7 +79,7 @@ function DeckGLOverlay(props: MapboxOverlayProps) {
   return null;
 }
 
-export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite, onReady }: HexAnalysisMapProps) {
+export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite, onReady, tiltTo3D }: HexAnalysisMapProps) {
   const mapRef = useRef<MapRef | null>(null);
   const [hovered, setHovered] = useState<{ cell: MapCell; x: number; y: number } | null>(null);
   const [is3D, setIs3D] = useState(false); // 2D por defecto: continúa la vista cenital del globo
@@ -152,13 +155,8 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite, onReady
   }, [is3D]);
 
   // Encuadre inicial: las zonas válidas
-  const initialView = useMemo(() => {
-    const pool = cells.filter((c) => !c.excluded);
-    const src = pool.length ? pool : cells;
-    const lat = src.length ? src.reduce((a, c) => a + c.lat, 0) / src.length : 41.7;
-    const lng = src.length ? src.reduce((a, c) => a + c.lng, 0) / src.length : 1.5;
-    return { latitude: lat, longitude: lng, zoom: src.length > 2000 ? 8.4 : 9, pitch: 0, bearing: 0 };
-  }, [cells]);
+  // Vista inicial: Cataluña entera, en 2D (la misma en la que acaba el zoom del globo)
+  const initialView = useMemo(() => ({ bounds: CAT_BOUNDS, fitBoundsOptions: { padding: 24 }, pitch: 0, bearing: 0 }), []);
 
   // Vuelo al sitio seleccionado
   useEffect(() => {
@@ -208,12 +206,19 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite, onReady
     });
   }, []);
 
+  // Tras la intro del globo: paso suave de 2D a la vista 3/4
+  const tilted = useRef(false);
+  useEffect(() => {
+    if (!tiltTo3D || tilted.current || !mapRef.current) return;
+    tilted.current = true;
+    setIs3D(true);
+    // Encuadra Cataluña entera ya inclinada
+    mapRef.current.fitBounds(CAT_BOUNDS, { padding: 30, pitch: CAMERA_3D.pitch, bearing: CAMERA_3D.bearing, duration: 2000 });
+  }, [tiltTo3D]);
+
   const resetCamera = useCallback(() => {
-    mapRef.current?.flyTo({
-      center: [initialView.longitude, initialView.latitude], zoom: initialView.zoom,
-      pitch: is3D ? CAMERA_3D.pitch : 0, bearing: is3D ? CAMERA_3D.bearing : 0, duration: 800,
-    });
-  }, [initialView, is3D]);
+    mapRef.current?.fitBounds(CAT_BOUNDS, { padding: 24, pitch: is3D ? CAMERA_3D.pitch : 0, bearing: is3D ? CAMERA_3D.bearing : 0, duration: 800 });
+  }, [is3D]);
 
   const onHover = useCallback((info: PickingInfo<MapCell | Site>) => {
     const o = info.object;
@@ -335,7 +340,17 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite, onReady
         onLoad={(e) => {
           const map = e.target;
           styleLabels(map, theme === "light");
-          map.once("idle", () => onReady?.());
+          // Listo = todo pintado ("idle"), o como mucho 2,5 s después de cargar (red lenta)
+          let sent = false;
+          const ready = () => {
+            if (sent) return;
+            sent = true;
+            const c = map.getCenter();
+            const r = map.getContainer().getBoundingClientRect();
+            onReady?.({ lng: c.lng, lat: c.lat, zoom: map.getZoom(), offset: [r.left + r.width / 2 - window.innerWidth / 2, r.top + r.height / 2 - window.innerHeight / 2] });
+          };
+          map.once("idle", ready);
+          setTimeout(ready, 2500);
         }}
       >
         {heat && (

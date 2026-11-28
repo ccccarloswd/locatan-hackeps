@@ -6,9 +6,10 @@
  *  - Al terminar: mapa 3D + panel. Si se elige una zona fuera del top, se pide su detalle a la API.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Columns3, Loader2, XCircle } from "lucide-react";
 import { Globe, HexAnalysisMap } from "@/components/map";
+import type { GlobeTarget } from "@/components/map/globe";
 import { CompareDialog } from "@/components/compare/compare-dialog";
 import { OpportunitiesView } from "@/components/opportunities/opportunities-view";
 import { SiteInspectorPanel } from "@/components/panel/site-inspector-panel";
@@ -28,9 +29,10 @@ export function AnalysisView({ id }: { id: string }) {
   // Solo hay animación del globo si el análisis estaba en marcha al abrir la página
   const [intro, setIntro] = useState<Intro>("none");
   const onArrived = useCallback(() => setIntro("fading"), []);
-  const [mapReady, setMapReady] = useState(false);
+  const [mapView, setMapView] = useState<GlobeTarget | null>(null);
+  const mapReady = mapView !== null;
   const [minTimeDone, setMinTimeDone] = useState(false);
-  const onMapReady = useCallback(() => setMapReady(true), []);
+  const onMapReady = useCallback((v: GlobeTarget) => setMapView(v), []);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -65,12 +67,7 @@ export function AnalysisView({ id }: { id: string }) {
     };
   }, [id]);
 
-  // Destino del vuelo = vista inicial del mapa de calor (centro de las zonas válidas), para que el cambio no se note
-  const globeTarget = useMemo(() => {
-    const cells = (analysis?.mapCells ?? []).filter((c) => !c.excluded);
-    if (!cells.length) return { lng: 1.75, lat: 41.75, zoom: 7 };
-    return { lng: cells.reduce((a, c) => a + c.lng, 0) / cells.length, lat: cells.reduce((a, c) => a + c.lat, 0) / cells.length, zoom: cells.length > 2000 ? 8.4 : 9 };
-  }, [analysis?.mapCells]);
+  // Destino del vuelo = la vista exacta del mapa de calor (centro, zoom y posición en pantalla)
 
   // Fase real de la intro: el zoom empieza cuando el análisis ha terminado, el globo ha girado un mínimo
   // y el mapa de calor ya está pintado debajo (en modo inverso, fundido directo)
@@ -121,10 +118,13 @@ export function AnalysisView({ id }: { id: string }) {
   const globeLayer = phase !== "none" && (
     <div
       className={`fixed inset-0 z-40 bg-[#0b0b0f] transition-opacity duration-1000 ${phase === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
-      onTransitionEnd={(e) => e.target === e.currentTarget && phase === "fading" && setIntro("none")}
+      onTransitionEnd={(e) => {
+        if (e.target !== e.currentTarget || phase !== "fading") return;
+        setIntro("none"); // y con eso el mapa pasa a la vista 3/4
+      }}
     >
       <div className="absolute inset-0">
-        <Globe target={(phase === "flying" || phase === "fading") && analysis.mode !== "business_search" ? globeTarget : null} onArrived={onArrived} />
+        <Globe target={(phase === "flying" || phase === "fading") && analysis.mode !== "business_search" ? mapView : null} onArrived={onArrived} />
       </div>
       <div className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(57,135,229,0.22),transparent_42%)] mix-blend-screen transition-opacity duration-1000 ${phase === "globe" ? "opacity-100" : "opacity-0"}`} />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,#0b0b0f_90%)]" />
@@ -139,7 +139,7 @@ export function AnalysisView({ id }: { id: string }) {
   return (
     <main className="flex h-screen w-screen flex-col gap-3 overflow-hidden bg-slate-950 p-3 lg:flex-row">
       <div className="relative h-[55vh] flex-1 lg:h-full">
-        <HexAnalysisMap analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} onReady={onMapReady} />
+        <HexAnalysisMap analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} onReady={onMapReady} tiltTo3D={intro === "none" && mapReady} />
         {analysis.sites.length >= 2 && (
           <button
             type="button"

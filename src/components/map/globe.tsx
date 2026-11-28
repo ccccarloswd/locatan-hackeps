@@ -17,7 +17,7 @@ const STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
 const DEG_PER_SEC = 4;
 const KEY = "globe-lng";
 
-export type GlobeTarget = { lng: number; lat: number; zoom: number };
+export type GlobeTarget = { lng: number; lat: number; zoom: number; offset?: [number, number] };
 
 /** Vuela al destino una sola vez; solo cuenta el "moveend" de ESTE vuelo (el giro también lanza moveend). */
 function fly(map: import("maplibre-gl").Map, t: GlobeTarget, onArrived: (() => void) | undefined, flying: { current: boolean }) {
@@ -29,7 +29,7 @@ function fly(map: import("maplibre-gl").Map, t: GlobeTarget, onArrived: (() => v
     onArrived?.();
   };
   map.on("moveend", onEnd);
-  map.flyTo({ center: [t.lng, t.lat], zoom: t.zoom, duration: 3200, curve: 1.6, essential: true }, { globeFly: true });
+  map.flyTo({ center: [t.lng, t.lat], zoom: t.zoom, offset: t.offset, duration: 3200, curve: 1.6, essential: true }, { globeFly: true });
 }
 
 export default function Globe({ target, onArrived, zoom = 1.7, lat = 25 }: { target?: GlobeTarget | null; onArrived?: () => void; zoom?: number; lat?: number }) {
