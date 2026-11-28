@@ -74,6 +74,7 @@ async function fetchBatchOnce(points: LocatanPoint[], fields: string[], o: Requi
         body: JSON.stringify({ fields, locations: points.map((p) => ({ lat: p.lat, lng: p.lng })) }),
         signal: AbortSignal.timeout(120_000),
       });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- respuesta JSON de Locatan, se valida campo a campo
       const data: any = await res.json().catch(() => ({}));
       if (!res.ok) {
         const err = data?.error ?? {};
@@ -93,7 +94,7 @@ async function fetchBatchOnce(points: LocatanPoint[], fields: string[], o: Requi
         for (const pf of res?.partial_failures ?? []) if (pf.retryable && pf.code !== "circuit_open") retryable[i].add(pf.field);
       }
       // Puntos que Locatan no devolvió
-      values.forEach((v, i) => { if (Object.keys(v).length === 0) for (const f of fields) v[f] = missingField(); });
+      values.forEach((v) => { if (Object.keys(v).length === 0) for (const f of fields) v[f] = missingField(); });
       return { values, retryable };
     } catch (e) {
       lastError = e;

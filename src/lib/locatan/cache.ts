@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FieldValue } from "../../domain/criteria/types";
-import { toFieldValue } from "./convert";
+import { toFieldValue, type RawField } from "./convert";
 
 /**
  * Caché en disco de respuestas de Locatan: punto -> campo -> FieldValue.
@@ -84,7 +84,7 @@ export class LocatanCache {
       if (!r.ok) continue;
       const key = pointKey(r.lat, r.lng);
       for (const [field, v] of Object.entries(r.result?.fields ?? {})) {
-        this.set(key, field, toFieldValue(v as any));
+        this.set(key, field, toFieldValue(v as RawField));
         n++;
       }
     }

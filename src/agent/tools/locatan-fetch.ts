@@ -29,7 +29,7 @@ export const locatanFetchTool = createTool({
     if (!res.ok) return { error: data?.error ?? data };
     // Solo lo necesario para el modelo
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries<any>(data.fields ?? {})) {
+    for (const [k, v] of Object.entries<Record<string, unknown>>(data.fields ?? {})) {
       out[k] = {
         status: v.status,
         value: v.value,

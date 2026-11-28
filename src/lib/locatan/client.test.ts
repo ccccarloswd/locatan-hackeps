@@ -40,7 +40,7 @@ const base = { apiKey: "test", cache: null as LocatanCache | null };
 
 describe("toFieldValue", () => {
   it("convierte al formato del contrato", () => {
-    expect(toFieldValue(okField(12) as any)).toEqual({
+    expect(toFieldValue(okField(12))).toEqual({
       status: "ok", value: 12, unit: "m", source: "ICGC", sourceUrl: null, vintage: "2024", confidence: "high",
     });
   });

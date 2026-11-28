@@ -41,7 +41,7 @@ const MAX_DESCRIPTION = 220;
 
 /** Ficha de cada campo precalculado, a partir del catálogo oficial de Locatan. */
 export function getFieldInfos(): FieldInfo[] {
-  const byKey = new Map((catalogJson as { fields: any[] }).fields.map((f) => [f.key, f]));
+  const byKey = new Map((catalogJson as { fields: { key: string; layer?: string; type?: string; unit?: string | null; description?: string }[] }).fields.map((f) => [f.key, f]));
   return PRECOMPUTED_FIELDS.map((key) => {
     const f = byKey.get(key);
     const desc: string = f?.description ?? "";
