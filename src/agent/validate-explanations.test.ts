@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SiteBrief } from "./explainer-context";
 import type { AiSiteExplanation } from "./explainer-schema";
-import { extractNumbers, stripKeys, validateExplanations } from "./validate-explanations";
+import { extractNumbers, fillKeys, stripKeys, validateExplanations } from "./validate-explanations";
 
 const brief: SiteBrief = {
   id: "h3-A", rank: 1, municipality: "Juneda", comarca: "Garrigues", score: 74.05, confidencePct: 100,
@@ -38,6 +38,18 @@ describe("stripKeys", () => {
     expect(stripKeys("Vía rápida a 643 m [nearest_major_road_distance_m] y 24,8 MW [grid_capacity_available_mw].")).toBe(
       "Vía rápida a 643 m y 24,8 MW.",
     );
+  });
+});
+
+describe("fillKeys", () => {
+  const facts = new Map([["nearest_pharmacy_distance_m", { value: "493 m" }], ["crime_rate_permille", { value: "50,9‰" }]]);
+  it("clave sola en lugar del valor -> se pone el valor real (caso real de Lite)", () => {
+    expect(fillKeys("Farmacia a [nearest_pharmacy_distance_m] y criminalidad de [crime_rate_permille].", facts)).toBe(
+      "Farmacia a 493 m y criminalidad de 50,9‰.",
+    );
+  });
+  it("clave justo después de su valor -> se quita", () => {
+    expect(fillKeys("Farmacia a 493 m [nearest_pharmacy_distance_m].", facts)).toBe("Farmacia a 493 m.");
   });
 });
 

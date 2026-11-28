@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { listComarques } from "../agent/catalog-context";
+import { EXPLAIN_TOP, explainSites } from "../agent/explainer";
 import { interpretProposal, InterpreterError } from "../agent/interpreter";
 import { AGENT_MODEL } from "../agent/model";
 import type { AgentStep, Analysis, Interpretation, MapCell, Site } from "../domain/criteria/types";
@@ -109,6 +110,22 @@ export async function runAnalysis(id: string): Promise<Analysis> {
       (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, score: s.score, percentile: s.percentile ?? null, rank: s.rank, excluded: s.excludedBy.length > 0 }),
     );
     a.stats = { candidates: sites.length, excluded, exclusionsByCriterion, locatanCalls: 0, costEurCents: 0 };
+
+    // 5. Explicaciones de los mejores sitios (si fallan, el ranking sigue siendo válido)
+    if (a.sites.length) {
+      a.status = "explaining";
+      trace("thought", `Redactando por qué destacan los ${Math.min(EXPLAIN_TOP, a.sites.length)} mejores emplazamientos`);
+      try {
+        const ex = await explainSites(a.brief, r.interpretation, a.sites);
+        for (const s of a.sites) s.explanation = ex.explanations.get(s.id) ?? null;
+        trace("message", `${ex.explanations.size} explicaciones con datos citados`, {
+          detail: `${(ex.ms / 1000).toFixed(1)} s${ex.attempts > 1 ? ` · ${ex.attempts} intentos` : ""}${ex.failed.length ? ` · sin explicar: ${ex.failed.length}` : ""}`,
+        });
+      } catch (e) {
+        a.notes = [...(a.notes ?? []), "No se pudieron generar las explicaciones; el ranking y los datos son correctos."];
+        trace("message", "No se pudieron redactar las explicaciones", { detail: e instanceof Error ? e.message : String(e) });
+      }
+    }
     a.status = "done";
     trace("message", a.sites[0] ? `Mejor zona: ${a.sites[0].municipality} (${a.sites[0].comarca}) con ${a.sites[0].score} puntos` : "Ninguna zona cumple los requisitos");
   } catch (e) {

@@ -132,9 +132,20 @@ export default function LabPage() {
                 </thead>
                 <tbody>
                   {analysis.sites.map((s) => (
-                    <tr key={s.id} className="border-t border-neutral-200">
+                    <tr key={s.id} className="border-t border-neutral-200 align-top">
                       <td>{s.rank}</td>
-                      <td>{s.municipality}</td>
+                      <td>
+                        <div className="font-medium">{s.municipality}</div>
+                        {s.explanation && (
+                          <div className="mt-1 max-w-xl space-y-1 text-neutral-600">
+                            <div className="font-medium text-neutral-900">★ {s.explanation.headline}</div>
+                            <div>{s.explanation.text}</div>
+                            <div className="text-xs text-neutral-400">
+                              Fuentes: {[...new Set(s.explanation.citations.map((c) => c.source.split(" (")[0]))].join(" · ")}
+                            </div>
+                          </div>
+                        )}
+                      </td>
                       <td>{s.comarca}</td>
                       <td>{s.score}</td>
                       <td>{Math.round(s.confidence * 100)}%</td>

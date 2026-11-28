@@ -69,10 +69,10 @@ export function validateExplanations(ai: AiExplanations, briefs: SiteBrief[], us
 
     if (!badCites.length && !invented.length)
       explanations.set(b.id, {
-        headline: stripKeys(e.headline),
-        strengths: e.strengths.map(stripKeys),
-        risks: e.risks.map(stripKeys),
-        text: stripKeys(e.text),
+        headline: fillKeys(e.headline, facts),
+        strengths: e.strengths.map((x) => fillKeys(x, facts)),
+        risks: e.risks.map((x) => fillKeys(x, facts)),
+        text: fillKeys(e.text, facts),
         citations: e.citedFields.map((f) => ({ field: f, source: facts.get(f)!.source ?? "Locatan", vintage: facts.get(f)!.vintage })),
       });
   }
@@ -81,3 +81,18 @@ export function validateExplanations(ai: AiExplanations, briefs: SiteBrief[], us
 
 /** Quita las claves técnicas "[campo_clave]" que la IA deja en el texto. */
 export const stripKeys = (s: string) => s.replace(/\s*\[[a-z0-9_]+\]/g, "").replace(/\s+([.,;:])/g, "$1").trim();
+
+/**
+ * Las claves "[campo]" que deja la IA:
+ *  - si van justo después de su valor ("a 643 m [road]") -> se quitan;
+ *  - si van SOLAS, en lugar del valor ("farmacia a [pharmacy]") -> se sustituyen por el valor real.
+ */
+export function fillKeys(s: string, facts: Map<string, { value: string }>): string {
+  const filled = s.replace(/\[([a-z0-9_]+)\]/g, (match, key: string, offset: number) => {
+    const f = facts.get(key);
+    if (!f) return match;
+    const before = s.slice(Math.max(0, offset - f.value.length - 12), offset);
+    return before.includes(f.value) ? match : f.value;
+  });
+  return stripKeys(filled);
+}
