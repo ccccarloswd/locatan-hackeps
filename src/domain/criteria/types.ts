@@ -1,0 +1,152 @@
+/**
+ * CONTRATO DE DATOS del proyecto. Todas las pantallas leen un `Analysis`.
+ *
+ * Filosofía: la IA es la protagonista. El usuario describe su negocio en lenguaje natural,
+ * el agente lo INTERPRETA (tipo de negocio, supuestos, criterios con su porqué), lanza la
+ * búsqueda, y EXPLICA cada sitio con datos citados. Las plantillas solo son conocimiento
+ * previo que el agente puede usar como punto de partida; nunca son lo principal.
+ */
+import { z } from "zod";
+
+/* ---------- Dato citado de Locatan ---------- */
+
+export const FieldStatus = z.enum(["ok", "absent", "out_of_coverage", "failed", "licence_restricted"]);
+export type FieldStatus = z.infer<typeof FieldStatus>;
+
+export const FieldValue = z.object({
+  status: FieldStatus,
+  value: z.union([z.number(), z.string(), z.boolean(), z.null()]),
+  unit: z.string().nullable(),
+  source: z.string().nullable(),
+  sourceUrl: z.string().nullable().optional(),
+  vintage: z.string().nullable(), // dataset_vintage
+  confidence: z.enum(["high", "medium", "low"]).nullable(),
+});
+export type FieldValue = z.infer<typeof FieldValue>;
+
+/* ---------- Criterios ---------- */
+
+export const CriterionOrigin = z.enum(["ai", "template", "user"]);
+
+export const Criterion = z.object({
+  id: z.string(),
+  field: z.string(), // clave del catálogo de Locatan (docs/locatan-fields.json)
+  label: z.string(), // "Distancia a vía rápida"
+  kind: z.enum(["hard", "soft"]), // hard = descarta, soft = puntúa
+  // hard
+  op: z.enum(["lt", "lte", "gt", "gte", "eq", "neq", "in", "not_in"]).optional(),
+  threshold: z.union([z.number(), z.string(), z.array(z.string())]).optional(),
+  // soft
+  direction: z.enum(["higher_better", "lower_better"]).optional(),
+  weight: z.number().min(0).max(1).optional(),
+  // IA
+  rationale: z.string(), // por qué importa este criterio para ESTE negocio
+  origin: CriterionOrigin, // quién lo propuso
+});
+export type Criterion = z.infer<typeof Criterion>;
+
+/* ---------- Interpretación del encargo (salida estructurada del agente) ---------- */
+
+export const Interpretation = z.object({
+  summary: z.string(), // "Planta de procesado de fruta de ~40 trabajadores con alto consumo eléctrico"
+  businessType: z.string(), // "agrifood_processing"
+  templateId: z.string().nullable(), // plantilla usada como punto de partida, si alguna
+  region: z.string().nullable(), // "Lleida", "Catalunya"...
+  assumptions: z.array(z.string()), // supuestos que la IA ha hecho
+  clarifyingQuestions: z.array(z.string()), // lo que convendría preguntar al usuario
+  criteria: z.array(Criterion),
+});
+export type Interpretation = z.infer<typeof Interpretation>;
+
+/* ---------- Sitios candidatos ---------- */
+
+export const ScoreItem = z.object({
+  criterionId: z.string(),
+  normalized: z.number().nullable(), // 0..1, null si el dato no está disponible
+  weighted: z.number(), // aporte a la puntuación (0..100)
+});
+
+export const Citation = z.object({
+  field: z.string(),
+  source: z.string(),
+  vintage: z.string().nullable(),
+});
+
+export const SiteExplanation = z.object({
+  headline: z.string(), // "Junto a la A-2 y con 24 MW libres en la subestación de Juneda"
+  strengths: z.array(z.string()),
+  risks: z.array(z.string()),
+  text: z.string(), // párrafo redactado por la IA
+  citations: z.array(Citation),
+});
+export type SiteExplanation = z.infer<typeof SiteExplanation>;
+
+export const Site = z.object({
+  id: z.string(), // índice H3
+  lat: z.number(),
+  lng: z.number(),
+  zone: z.string().optional(),
+  municipality: z.string().nullable(),
+  comarca: z.string().nullable(),
+  values: z.record(z.string(), FieldValue),
+  excludedBy: z.array(z.string()), // ids de criterios hard que no cumple ([] = válido)
+  score: z.number().min(0).max(100), // 0 si está excluido
+  confidence: z.number().min(0).max(1), // proporción del peso con datos disponibles
+  rank: z.number().nullable(), // 1 = mejor; null si excluido
+  breakdown: z.array(ScoreItem),
+  explanation: SiteExplanation.nullable(), // solo para el top N
+});
+export type Site = z.infer<typeof Site>;
+
+/* ---------- Traza del agente (para mostrar a la IA "pensando" en la demo) ---------- */
+
+export const AgentStep = z.object({
+  at: z.string(), // ISO
+  type: z.enum(["thought", "tool_call", "tool_result", "message"]),
+  title: z.string(), // "Consultando capacidad de red en 300 celdas"
+  tool: z.string().optional(), // "locatan_fetch"
+  detail: z.string().optional(),
+});
+export type AgentStep = z.infer<typeof AgentStep>;
+
+export const ChatMessage = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+  at: z.string(),
+});
+export type ChatMessage = z.infer<typeof ChatMessage>;
+
+/* ---------- Análisis completo ---------- */
+
+export const AnalysisStatus = z.enum(["interpreting", "screening", "scoring", "explaining", "done", "error"]);
+
+export const Analysis = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  status: AnalysisStatus,
+  brief: z.string(), // lo que escribió el usuario
+  interpretation: Interpretation,
+  h3Res: z.number(),
+  sites: z.array(Site),
+  agentTrace: z.array(AgentStep),
+  chat: z.array(ChatMessage),
+  stats: z.object({
+    candidates: z.number(),
+    excluded: z.number(),
+    locatanCalls: z.number(),
+    costEurCents: z.number(),
+  }),
+});
+export type Analysis = z.infer<typeof Analysis>;
+
+/* ---------- Plantillas (conocimiento previo por sector) ---------- */
+
+export const Template = z.object({
+  id: z.string(),
+  name: z.string(),
+  icon: z.string(), // nombre de icono / modelo 3D
+  description: z.string(),
+  exampleBrief: z.string(), // ejemplo de encargo en lenguaje natural
+  criteria: z.array(Criterion.omit({ origin: true })),
+});
+export type Template = z.infer<typeof Template>;

@@ -1,0 +1,101 @@
+{
+  "id": "agrifood-processing",
+  "name": "Planta agroalimentaria",
+  "icon": "factory",
+  "description": "Procesado, envasado o cámaras frigoríficas de fruta, carne o lácteos.",
+  "exampleBrief": "Queremos montar una planta de procesado y envasado de fruta con unos 40 trabajadores. Necesitamos mucha potencia eléctrica para las cámaras frigoríficas, acceso rápido a la autovía para los camiones y estar cerca de zonas de cultivo. Preferimos la zona de Lleida.",
+  "criteria": [
+    {
+      "id": "slope",
+      "field": "slope_deg",
+      "label": "Pendiente del terreno",
+      "kind": "hard",
+      "op": "lte",
+      "threshold": 5,
+      "rationale": "Una nave grande necesita terreno llano; por encima de 5° el movimiento de tierras encarece mucho la obra."
+    },
+    {
+      "id": "flood",
+      "field": "flood_zone",
+      "label": "Zona inundable",
+      "kind": "hard",
+      "op": "not_in",
+      "threshold": [
+        "high"
+      ],
+      "rationale": "Una inundación pararía la cadena de frío y la producción."
+    },
+    {
+      "id": "road",
+      "field": "nearest_major_road_distance_m",
+      "label": "Distancia a vía rápida",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.25,
+      "rationale": "Decenas de camiones diarios: cada km extra es coste logístico."
+    },
+    {
+      "id": "grid",
+      "field": "grid_capacity_available_mw",
+      "label": "Capacidad de red disponible",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.2,
+      "rationale": "Las cámaras frigoríficas consumen mucho; sin capacidad en el nudo, la conexión puede tardar años."
+    },
+    {
+      "id": "labour",
+      "field": "unemployment_rate_pct",
+      "label": "Mano de obra disponible (paro)",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.15,
+      "rationale": "Contratar 40 personas es más fácil donde hay más población buscando empleo."
+    },
+    {
+      "id": "substation",
+      "field": "nearest_substation_distance_m",
+      "label": "Distancia a subestación",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Cuanto más cerca, más barata la línea de conexión."
+    },
+    {
+      "id": "rent",
+      "field": "rent_est_eur_m2_month",
+      "label": "Alquiler de vivienda",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Vivienda asequible para atraer y retener trabajadores."
+    },
+    {
+      "id": "seveso",
+      "field": "distance_to_nearest_seveso_m",
+      "label": "Distancia a industria Seveso",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.1,
+      "rationale": "Alejarse de industrias de riesgo químico reduce riesgos y trámites."
+    },
+    {
+      "id": "crime",
+      "field": "crime_rate_permille",
+      "label": "Criminalidad",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.05,
+      "rationale": "Seguridad de las instalaciones y del personal."
+    },
+    {
+      "id": "solar",
+      "field": "solar_mj_m2_year",
+      "label": "Radiación solar (autoconsumo)",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.05,
+      "rationale": "Permite autoconsumo solar en la cubierta para abaratar la factura."
+    }
+  ]
+}

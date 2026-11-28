@@ -1,0 +1,74 @@
+{
+  "id": "rural-tourism",
+  "name": "Alojamiento rural",
+  "icon": "cabin",
+  "description": "Casa rural, hotel boutique o camping.",
+  "exampleBrief": "Queremos abrir un hotel rural de 12 habitaciones orientado a turismo de naturaleza. Buscamos un entorno tranquilo y verde, con poca gente, pero a menos de una hora de un aeropuerto.",
+  "criteria": [
+    {
+      "id": "flood",
+      "field": "flood_zone",
+      "label": "Zona inundable",
+      "kind": "hard",
+      "op": "not_in",
+      "threshold": [
+        "high"
+      ],
+      "rationale": "Seguridad de los huéspedes."
+    },
+    {
+      "id": "trees",
+      "field": "tree_cover_pct",
+      "label": "Cobertura arbórea",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.25,
+      "rationale": "El paisaje verde es el producto que se vende."
+    },
+    {
+      "id": "density",
+      "field": "population_density_km2",
+      "label": "Densidad de población",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.2,
+      "rationale": "Tranquilidad y sensación de escapada."
+    },
+    {
+      "id": "airport",
+      "field": "nearest_airport_distance_m",
+      "label": "Distancia a aeropuerto",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.2,
+      "rationale": "Atraer turismo internacional."
+    },
+    {
+      "id": "elevation",
+      "field": "elevation_m",
+      "label": "Altitud",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.1,
+      "rationale": "Vistas y temperaturas suaves en verano."
+    },
+    {
+      "id": "crime",
+      "field": "crime_rate_permille",
+      "label": "Criminalidad",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Seguridad de los huéspedes."
+    },
+    {
+      "id": "road",
+      "field": "nearest_major_road_distance_m",
+      "label": "Distancia a vía rápida",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.15,
+      "rationale": "Accesible, pero sin ruido de tráfico."
+    }
+  ]
+}

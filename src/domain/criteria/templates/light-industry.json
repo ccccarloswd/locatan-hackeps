@@ -1,0 +1,72 @@
+{
+  "id": "light-industry",
+  "name": "Taller o industria ligera",
+  "icon": "workshop",
+  "description": "Taller mecánico, carpintería, metalurgia ligera, fabricación por encargo.",
+  "exampleBrief": "Tenemos un taller de carpintería metálica con 15 empleados y nos hemos quedado pequeños. Buscamos una nave más grande, bien comunicada, con buena potencia eléctrica y que no esté lejos de donde vive la plantilla.",
+  "criteria": [
+    {
+      "id": "slope",
+      "field": "slope_deg",
+      "label": "Pendiente del terreno",
+      "kind": "hard",
+      "op": "lte",
+      "threshold": 6,
+      "rationale": "Nave a nivel para maquinaria pesada."
+    },
+    {
+      "id": "grid",
+      "field": "grid_capacity_available_mw",
+      "label": "Capacidad de red disponible",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.2,
+      "rationale": "Maquinaria industrial con picos de consumo."
+    },
+    {
+      "id": "road",
+      "field": "nearest_major_road_distance_m",
+      "label": "Distancia a vía rápida",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.2,
+      "rationale": "Entrada de material y entregas a clientes."
+    },
+    {
+      "id": "density",
+      "field": "population_density_km2",
+      "label": "Población cercana",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.2,
+      "rationale": "Plantilla y clientes cerca."
+    },
+    {
+      "id": "rent",
+      "field": "rent_est_eur_m2_month",
+      "label": "Alquiler de vivienda",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.15,
+      "rationale": "Indicador del coste general de la zona."
+    },
+    {
+      "id": "labour",
+      "field": "unemployment_rate_pct",
+      "label": "Mano de obra disponible (paro)",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.15,
+      "rationale": "Facilidad para contratar oficiales."
+    },
+    {
+      "id": "crime",
+      "field": "crime_rate_permille",
+      "label": "Criminalidad",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Seguridad de maquinaria y herramientas."
+    }
+  ]
+}

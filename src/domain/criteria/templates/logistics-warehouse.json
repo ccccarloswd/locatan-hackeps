@@ -1,0 +1,83 @@
+{
+  "id": "logistics-warehouse",
+  "name": "Nave logística",
+  "icon": "warehouse",
+  "description": "Almacén y centro de distribución regional.",
+  "exampleBrief": "Buscamos ubicación para un centro de distribución de 20.000 m² que reparta a toda Cataluña y Aragón. Lo crítico es la conexión por autovía y tren, y que haya gente para trabajar a turnos.",
+  "criteria": [
+    {
+      "id": "slope",
+      "field": "slope_deg",
+      "label": "Pendiente del terreno",
+      "kind": "hard",
+      "op": "lte",
+      "threshold": 3,
+      "rationale": "Las naves logísticas necesitan grandes superficies totalmente llanas."
+    },
+    {
+      "id": "flood",
+      "field": "flood_zone",
+      "label": "Zona inundable",
+      "kind": "hard",
+      "op": "not_in",
+      "threshold": [
+        "high"
+      ],
+      "rationale": "La mercancía almacenada no puede estar en zona inundable."
+    },
+    {
+      "id": "road",
+      "field": "nearest_major_road_distance_m",
+      "label": "Distancia a vía rápida",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.35,
+      "rationale": "El acceso a la red de alta capacidad es el factor número uno en logística."
+    },
+    {
+      "id": "rail",
+      "field": "nearest_rail_line_distance_m",
+      "label": "Distancia al ferrocarril",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.15,
+      "rationale": "Abre la puerta a la intermodalidad tren-camión."
+    },
+    {
+      "id": "labour",
+      "field": "population_density_km2",
+      "label": "Población cercana",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.2,
+      "rationale": "Turnos de 24 h requieren una bolsa de trabajadores grande."
+    },
+    {
+      "id": "port",
+      "field": "nearest_port_distance_m",
+      "label": "Distancia a puerto",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Clave si se importa mercancía por mar."
+    },
+    {
+      "id": "airport",
+      "field": "nearest_airport_distance_m",
+      "label": "Distancia a aeropuerto",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.05,
+      "rationale": "Útil para paquetería urgente."
+    },
+    {
+      "id": "crime",
+      "field": "crime_rate_permille",
+      "label": "Criminalidad",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.15,
+      "rationale": "Robos de mercancía y seguridad perimetral."
+    }
+  ]
+}
