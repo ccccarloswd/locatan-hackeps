@@ -1,18 +1,22 @@
 "use client";
 
-/** PORTADA: el cliente describe su negocio -> se lanza el análisis -> /analysis/[id]. */
+/** PORTADA: el cliente escribe su proyecto -> se lanza el análisis -> /analysis/[id] (mapa de calor). */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Loader2, MapPinned } from "lucide-react";
+import { ArrowRight, Loader2, MapPinned, Search } from "lucide-react";
 import { TEMPLATES } from "@/domain/criteria/templates";
+
+const NAV = ["Cómo funciona", "Datos", "Para consultoras", "Ayuntamientos"];
 
 export default function Home() {
   const router = useRouter();
   const [brief, setBrief] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ready = brief.trim().length >= 10 && !sending;
 
   async function start() {
+    if (!ready) return;
     setSending(true);
     setError(null);
     const res = await fetch("/api/analysis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brief }) });
@@ -25,58 +29,85 @@ export default function Home() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-6 py-16 text-slate-100">
-      <div className="w-full max-w-3xl">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-emerald-400">
-          <MapPinned className="h-4 w-4" /> Implantación de empresas en Cataluña
-        </p>
-        <h1 className="mt-3 text-4xl font-semibold leading-tight sm:text-5xl">
-          Describe tu proyecto.
+    <main className="relative min-h-screen overflow-hidden bg-[#0b0b0f] text-slate-100">
+      {/* Halos de color (paleta: azul del mapa + oro del 1.º) */}
+      <div className="pointer-events-none absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-[#3987e5]/35 blur-[140px]" />
+      <div className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[420px] rounded-full bg-[#D4AF37]/20 blur-[140px]" />
+      <div className="pointer-events-none absolute -bottom-40 -right-20 h-[460px] w-[620px] rounded-full bg-[#6da7ec]/25 blur-[150px]" />
+
+      {/* Barra superior */}
+      <header className="relative z-10 flex items-center justify-between px-8 py-6 lg:px-14">
+        <div className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.25em]">
+          <MapPinned className="h-5 w-5 text-[#6da7ec]" /> EMPLAZA
+        </div>
+        <nav className="hidden gap-10 text-sm text-slate-300 md:flex">
+          {NAV.map((n, i) => (
+            <span key={n} className={i === 0 ? "font-medium text-white" : "transition hover:text-white"}>
+              {n}
+            </span>
+          ))}
+        </nav>
+        <button
+          type="button"
+          onClick={() => document.getElementById("prompt")?.focus()}
+          className="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-slate-950 transition hover:bg-slate-200"
+        >
+          Empezar
+        </button>
+      </header>
+
+      {/* Hero */}
+      <section className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pt-20 text-center lg:pt-28">
+        <h1 className="text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+          Dónde implantar tu negocio,
           <br />
-          <span className="text-slate-400">Te decimos dónde implantarlo.</span>
+          <span className="bg-gradient-to-r from-[#86b6ef] via-[#cde2fb] to-[#D4AF37] bg-clip-text text-transparent">decidido con datos</span>
         </h1>
-        <p className="mt-4 max-w-2xl text-slate-400">
-          Una IA interpreta lo que necesita tu negocio y compara más de 7.000 zonas de Cataluña con 86 datos oficiales cada una. Cada cifra, con su fuente.
+        <p className="mt-6 max-w-2xl text-lg text-slate-400">
+          Una IA interpreta tu proyecto y compara más de 6.000 zonas de Cataluña con 86 datos oficiales cada una. Cada cifra, con su fuente.
         </p>
 
-        <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-3 focus-within:border-emerald-500/60">
-          <textarea
+        {/* Prompt */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            start();
+          }}
+          className="mt-12 flex w-full max-w-4xl items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-7 pr-2.5 backdrop-blur-md transition focus-within:border-[#6da7ec]/60"
+        >
+          <Search className="h-5 w-5 shrink-0 text-slate-400" />
+          <input
+            id="prompt"
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
-            placeholder="Ej.: Queremos abrir una planta de procesado de fruta con 40 trabajadores, con mucha potencia eléctrica y cerca de la autovía…"
-            className="h-32 w-full resize-none bg-transparent p-2 text-base outline-none placeholder:text-slate-600"
+            placeholder="Describe tu proyecto: tipo de negocio, plantilla, necesidades, zona…"
+            className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none placeholder:text-slate-500"
           />
-          <div className="flex items-center justify-between gap-3 px-2">
-            <span className="text-xs text-slate-500">{brief.trim().length < 10 ? "Describe el negocio con un poco de detalle" : `${brief.length} caracteres`}</span>
-            <button
-              type="button"
-              onClick={start}
-              disabled={sending || brief.trim().length < 10}
-              className="flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
-            >
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-              Buscar emplazamientos
-            </button>
-          </div>
-        </div>
+          <button
+            type="submit"
+            disabled={!ready}
+            aria-label="Buscar emplazamientos"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 transition hover:scale-105 disabled:opacity-40"
+          >
+            {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
+          </button>
+        </form>
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
-        <div className="mt-6">
-          <p className="mb-2 text-xs text-slate-500">O prueba con un ejemplo:</p>
-          <div className="flex flex-wrap gap-2">
-            {TEMPLATES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setBrief(t.exampleBrief)}
-                className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-300 transition hover:border-emerald-500/60 hover:text-white"
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
+        {/* Ejemplos */}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {TEMPLATES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setBrief(t.exampleBrief)}
+              className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-slate-400 transition hover:border-[#6da7ec]/60 hover:text-white"
+            >
+              {t.name}
+            </button>
+          ))}
         </div>
-      </div>
+      </section>
     </main>
   );
 }
