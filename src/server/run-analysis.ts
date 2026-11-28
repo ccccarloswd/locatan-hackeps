@@ -114,8 +114,10 @@ export async function runAnalysis(id: string): Promise<Analysis> {
     // 2. Región
     a.status = "screening";
     const comarques = r.interpretation.comarques ?? [];
-    const zones = comarques.length ? catalonia.zones.filter((z) => z.comarca && comarques.includes(z.comarca)) : catalonia.zones;
-    trace("tool_call", `Comparando ${zones.length} zonas`, { detail: comarques.length ? comarques.join(", ") : "Toda Cataluña" });
+    // Se puntúa SIEMPRE toda Cataluña (mapa de calor completo); la región del cliente solo acota el top
+    const zones = catalonia.zones;
+    const inRegion = (s: { comarca?: string | null }) => !comarques.length || (!!s.comarca && comarques.includes(s.comarca));
+    trace("tool_call", `Comparando ${zones.length} zonas de Cataluña`, { detail: comarques.length ? `Top dentro de: ${comarques.join(", ")}` : "Top en toda Cataluña" });
 
     // 3. Puntuación
     a.status = "scoring";
@@ -127,7 +129,7 @@ export async function runAnalysis(id: string): Promise<Analysis> {
     // 4. Resultado
     entry.allSites = sites;
     // Top con zonas SEPARADAS (≥ MIN_SPREAD_KM entre sí): muchos pilares juntos pierden efecto
-    a.sites = pickSpreadTop(sites, TOP_N, MIN_SPREAD_KM);
+    a.sites = pickSpreadTop(sites.filter(inRegion), TOP_N, MIN_SPREAD_KM);
     const topRank = new Map(a.sites.map((s) => [s.id, s.rank]));
     a.mapCells = sites.map(
       (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, municipality: s.municipality, score: s.score, percentile: s.percentile ?? null, rank: topRank.get(s.id) ?? null, excluded: s.excludedBy.length > 0 }),
