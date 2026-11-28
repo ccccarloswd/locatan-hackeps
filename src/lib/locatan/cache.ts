@@ -49,6 +49,11 @@ export class LocatanCache {
     return Object.keys(this.store).length;
   }
 
+  /** Todos los campos guardados de un punto. */
+  getPoint(key: PointKey): Record<string, FieldValue> | undefined {
+    return this.store[key];
+  }
+
   /** Todas las zonas guardadas: [clave "lat,lng", campos]. */
   entries(): [PointKey, Record<string, FieldValue>][] {
     return Object.entries(this.store);
