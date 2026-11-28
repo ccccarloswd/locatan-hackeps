@@ -12,7 +12,8 @@
     "sample:mocks": "tsx scripts/build-mocks.mts",
     "test": "vitest run",
     "smoke:locatan": "tsx --env-file=.env.local scripts/locatan-smoke.mts",
-    "precompute": "tsx --env-file=.env.local scripts/precompute-catalonia.mts"
+    "precompute": "tsx --env-file=.env.local scripts/precompute-catalonia.mts",
+    "interpret": "tsx --env-file=.env.local scripts/interpret.mts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",

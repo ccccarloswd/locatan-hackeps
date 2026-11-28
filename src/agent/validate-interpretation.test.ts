@@ -17,8 +17,22 @@ const zones: Record<string, FieldValue>[] = Array.from({ length: 10 }, (_, i) =>
   land_cover_class: ok(i < 7 ? "cropland" : "built_up"),
   flood_zone: i === 0 ? ok("high") : absent, // absent = sin zona inundable cartografiada
   land_value_eur_m2: i === 0 ? ok(834) : absent, // casi sin datos
+  rainfall_mm_year: ok(400 + i * 10), // campo especializado (solo contexto)
   comarca: ok(i < 5 ? "Segrià" : "Noguera"),
+  // relleno: más métricas numéricas para llegar al mínimo de 12
+  nearest_rail_line_distance_m: ok(200 + i * 100),
+  nearest_airport_distance_m: ok(5000 + i * 1000),
+  nearest_port_distance_m: ok(9000 + i * 1000),
+  nearest_school_distance_m: ok(300 + i * 50),
+  nearest_pharmacy_distance_m: ok(200 + i * 60),
+  poi_count_1km: ok(i),
+  mean_age_years: ok(38 + i),
+  gross_income_per_household_eur: ok(30000 + i * 1000),
 }));
+const FILLER = [
+  "nearest_rail_line_distance_m", "nearest_airport_distance_m", "nearest_port_distance_m", "nearest_school_distance_m",
+  "nearest_pharmacy_distance_m", "poi_count_1km", "mean_age_years",
+];
 const ctx = { zones, comarques: ["Noguera", "Segrià"] };
 
 const metric = (field: string, extra: Partial<AiMetric> = {}): AiMetric => ({
@@ -38,6 +52,7 @@ const base = (): AiInterpretation => ({
     metric("unemployment_rate_pct", { group: "people", direction: "higher_better" }),
     metric("crime_rate_permille", { group: "people" }),
     metric("grid_capacity_available_mw", { group: "energy", direction: "higher_better" }),
+    ...FILLER.map((f) => metric(f)),
   ],
   constraints: [
     { field: "slope_deg", label: "Pendiente máxima", op: "lte", threshold: 20, severity: "exclude", rationale: "nave" },
@@ -113,16 +128,42 @@ describe("validateInterpretation — errores que la IA debe corregir", () => {
     expect(errorsOf(ai).join()).toMatch(/vineyard.*Valores válidos: cropland, built_up/);
   });
 
-  it("métrica en un criterio que no está declarado en groups", () => {
+  it("muy pocas métricas (menos de 12)", () => {
+    const ai = base();
+    ai.metrics = ai.metrics.slice(0, 11);
+    expect(errorsOf(ai).join()).toMatch(/al menos 12/);
+  });
+});
+
+describe("validateInterpretation — política de campos", () => {
+  const validate = (ai: AiInterpretation) => {
+    const r = validateInterpretation(ai, ctx);
+    if (!r.ok) throw new Error(r.errors.join());
+    return r;
+  };
+
+  it("criterio no declarado: se añade automáticamente con importancia media (no se pierde la métrica)", () => {
     const ai = base();
     ai.metrics.push(metric("slope_deg", { group: "environment" }));
-    expect(errorsOf(ai).join()).toMatch(/criterio "environment"/);
+    const r = validate(ai);
+    expect(r.interpretation.groups!.find((g) => g.id === "environment")).toMatchObject({ importance: "medium", label: "Entorno y terreno" });
+    expect(r.interpretation.criteria.some((c) => c.field === "slope_deg" && c.kind === "soft")).toBe(true);
   });
 
-  it("muy pocas métricas", () => {
+  it("campos especializados (lluvia, pH...) no puntúan: solo contexto", () => {
     const ai = base();
-    ai.metrics = ai.metrics.slice(0, 2);
-    expect(errorsOf(ai).join()).toMatch(/al menos 5/);
+    ai.metrics.push(metric("rainfall_mm_year", { direction: "higher_better" }));
+    const r = validate(ai);
+    expect(r.interpretation.criteria.some((c) => c.field === "rainfall_mm_year")).toBe(false);
+    expect(r.notes.join()).toMatch(/especializada.*rainfall_mm_year/);
+  });
+
+  it("dirección fija: la criminalidad siempre es menos es mejor, aunque la IA diga lo contrario", () => {
+    const ai = base();
+    ai.metrics[3] = metric("crime_rate_permille", { group: "people", direction: "higher_better" });
+    const r = validate(ai);
+    expect(r.interpretation.criteria.find((c) => c.field === "crime_rate_permille")!.direction).toBe("lower_better");
+    expect(r.notes.join()).toMatch(/Dirección corregida en crime_rate_permille/);
   });
 });
 

@@ -1,0 +1,72 @@
+/**
+ * AGENTE INTÉRPRETE: propuesta del cliente -> Interpretation (criterios, pesos, porqués).
+ *
+ *   const r = await interpretProposal("Queremos abrir una bodega...", { zones, comarques })
+ *
+ * 1. Llama a la IA con las instrucciones (reglas, criterios, plantillas, catálogo, comarcas).
+ * 2. Valida la respuesta. Si hay errores, se los devuelve a la IA UNA vez para que corrija.
+ * 3. Si la IA no responde o sigue fallando: error (sin plan B).
+ */
+import { Agent } from "@mastra/core/agent";
+import { TEMPLATES } from "../domain/criteria/templates";
+import type { FieldValue, Interpretation } from "../domain/criteria/types";
+import { buildCatalogContext } from "./catalog-context";
+import { AiInterpretation } from "./interpreter-schema";
+import { buildInterpreterInstructions } from "./interpreter-prompt";
+import { AGENT_MODEL } from "./model";
+import { validateInterpretation } from "./validate-interpretation";
+
+export class InterpreterError extends Error {
+  constructor(message: string, readonly details: string[] = []) {
+    super(message);
+  }
+}
+
+export type InterpretResult = {
+  interpretation: Interpretation;
+  notes: string[]; // arreglos automáticos e información (para la traza)
+  attempts: number; // 1 = a la primera, 2 = tuvo que corregir
+  firstAttemptErrors: string[]; // lo que tuvo que corregir (para la traza)
+  ms: number;
+};
+
+export async function interpretProposal(
+  brief: string,
+  ctx: { zones: Record<string, FieldValue>[]; comarques: string[] },
+  opts: { model?: string } = {},
+): Promise<InterpretResult> {
+  const t0 = Date.now();
+  const agent = new Agent({
+    id: "interpreter",
+    name: "Intérprete de propuestas",
+    instructions: buildInterpreterInstructions({ catalog: buildCatalogContext(ctx.zones), comarques: ctx.comarques, templates: TEMPLATES }),
+    model: opts.model ?? AGENT_MODEL,
+  });
+
+  const ask = async (message: string) => {
+    try {
+      const res = await agent.generate(message, { structuredOutput: { schema: AiInterpretation } });
+      const parsed = AiInterpretation.safeParse(res.object);
+      if (!parsed.success) throw new InterpreterError("La IA devolvió una respuesta con formato incorrecto", [parsed.error.message]);
+      return parsed.data;
+    } catch (e) {
+      if (e instanceof InterpreterError) throw e;
+      throw new InterpreterError(`La IA no responde (${AGENT_MODEL}): ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const first = await ask(`PROPUESTA DEL CLIENTE:\n${brief}`);
+  const v1 = validateInterpretation(first, ctx);
+  if (v1.ok) return { interpretation: v1.interpretation, notes: v1.notes, attempts: 1, firstAttemptErrors: [], ms: Date.now() - t0 };
+
+  const retryMessage = [
+    `PROPUESTA DEL CLIENTE:\n${brief}`,
+    `Tu respuesta anterior fue:\n${JSON.stringify(first)}`,
+    `Tiene estos ERRORES. Corrígelos y devuelve la respuesta completa:\n${v1.errors.map((e) => `- ${e}`).join("\n")}`,
+  ].join("\n\n");
+  const second = await ask(retryMessage);
+  const v2 = validateInterpretation(second, ctx);
+  if (v2.ok) return { interpretation: v2.interpretation, notes: v2.notes, attempts: 2, firstAttemptErrors: v1.errors, ms: Date.now() - t0 };
+
+  throw new InterpreterError("La IA no ha conseguido una interpretación válida tras corregir una vez", v2.errors);
+}

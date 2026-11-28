@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FieldValue } from "../../domain/criteria/types";
 import { toFieldValue } from "./convert";
@@ -14,12 +14,25 @@ export const pointKey = (lat: number, lng: number): PointKey => `${lat.toFixed(5
 
 type Store = Record<PointKey, Record<string, FieldValue>>;
 
+/** Lee el fichero de caché. Si otro proceso lo está escribiendo justo ahora, reintenta. */
+function readStore(file: string): Store {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (!existsSync(file)) return {};
+    try {
+      return JSON.parse(readFileSync(file, "utf-8"));
+    } catch {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); // espera 300 ms
+    }
+  }
+  throw new Error(`No se puede leer la caché de Locatan (${file}): el fichero está corrupto`);
+}
+
 export class LocatanCache {
   private store: Store = {};
   private dirty = false;
 
   constructor(private file: string | null) {
-    if (file && existsSync(file)) this.store = JSON.parse(readFileSync(file, "utf-8"));
+    if (file) this.store = readStore(file);
   }
 
   get(key: PointKey, field: string): FieldValue | undefined {
@@ -36,10 +49,24 @@ export class LocatanCache {
     return Object.keys(this.store).length;
   }
 
+  /** Todas las zonas guardadas: [clave "lat,lng", campos]. */
+  entries(): [PointKey, Record<string, FieldValue>][] {
+    return Object.entries(this.store);
+  }
+
+  /**
+   * Guarda en disco. Antes junta lo que otro proceso haya guardado mientras tanto (p. ej. la
+   * descarga de Cataluña en segundo plano) y escribe de forma atómica (fichero temporal + rename),
+   * para no pisar datos ni dejar el fichero a medias.
+   */
   save() {
     if (!this.file || !this.dirty) return;
     mkdirSync(path.dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify(this.store));
+    const onDisk = readStore(this.file);
+    for (const [key, fields] of Object.entries(onDisk)) this.store[key] = { ...fields, ...this.store[key] };
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.store));
+    renameSync(tmp, this.file);
     this.dirty = false;
   }
 

@@ -17,9 +17,10 @@ import { interpretAbsent } from "../domain/scoring/absent";
 import { checkConstraint } from "../domain/scoring/constraints";
 import { PRECOMPUTED_FIELDS } from "../lib/locatan/fields";
 import { computeDistribution, getFieldInfos, type Distribution } from "./catalog-context";
+import { CONTEXT_ONLY, FIXED_DIRECTION } from "./field-policy";
 import type { AiInterpretation } from "./interpreter-schema";
 
-export const MIN_METRICS = 5;
+export const MIN_METRICS = 12;
 export const MAX_METRICS = 40;
 /** Una métrica con dato en menos de esta proporción de zonas no sirve para comparar. */
 export const MIN_COVERAGE = 0.2;
@@ -94,14 +95,30 @@ export function validateInterpretation(ai: AiInterpretation, ctx: ValidationCont
       notes.push(`Métrica quitada por falta de datos (${d ? Math.round(d.coverage * 100) : 0}% de zonas): ${m.field}`);
       continue;
     }
-    if (!groupMap.has(m.group)) errors.push(`La métrica "${m.field}" usa el criterio "${m.group}", que no está en "groups".`);
+    if (CONTEXT_ONLY.has(m.field)) {
+      notes.push(`Métrica quitada por ser especializada (se muestra solo como contexto): ${m.field}`);
+      continue;
+    }
+    let direction = m.direction;
+    const fixed = FIXED_DIRECTION[m.field];
+    if (fixed && fixed !== direction) {
+      notes.push(`Dirección corregida en ${m.field}: siempre es ${fixed === "lower_better" ? "menos es mejor" : "más es mejor"}.`);
+      direction = fixed;
+    }
+    // Criterio no declarado: lo añadimos nosotros (importancia media) en vez de perder la métrica
+    if (!groupMap.has(m.group)) {
+      const g = GROUPS.find((x) => x.id === m.group)!;
+      groupMap.set(m.group, { id: g.id, label: g.label, importance: "medium", rationale: `${g.label}: añadido automáticamente porque la IA le asignó métricas.` });
+      notes.push(`Criterio "${g.label}" añadido con importancia media (la IA lo usó sin declararlo).`);
+    }
     seen.add(m.field);
     metrics.push({
-      id: m.field, field: m.field, label: m.label, kind: "soft", direction: m.direction,
+      id: m.field, field: m.field, label: m.label, kind: "soft", direction,
       importance: m.importance, group: m.group, rationale: m.rationale, origin: "ai",
     });
   }
-  if (metrics.length < MIN_METRICS) errors.push(`Hay ${metrics.length} métricas válidas; usa al menos ${MIN_METRICS} (idealmente 15-35).`);
+  if (metrics.length < MIN_METRICS)
+    errors.push(`Hay ${metrics.length} métricas válidas; usa al menos ${MIN_METRICS} cubriendo todos los aspectos del negocio (clientes, plantilla, acceso, servicios, riesgos, costes).`);
   if (metrics.length > MAX_METRICS) errors.push(`Hay ${metrics.length} métricas; usa como máximo ${MAX_METRICS}.`);
 
   // --- Restricciones ---
