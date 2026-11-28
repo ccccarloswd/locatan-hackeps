@@ -163,6 +163,12 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const styleLabels = useCallback(
     (map: MaplibreMap, light: boolean) => {
       const layers = map.getStyle().layers ?? [];
+      // Ríos y fronteras visibles también con poco zoom (por defecto solo aparecen al acercarse)
+      for (const id of ["waterway", "boundary_county", "boundary_state", "boundary_country_inner"])
+        if (map.getLayer(id)) {
+          map.setLayerZoomRange(id, 0, 24);
+          map.setPaintProperty(id, "line-opacity", 0.9);
+        }
       // Solo ríos, agua y comarcas: se ocultan carreteras, tren, pistas, edificios y fronteras de provincia
       for (const l of layers)
         if (/^(road|bridge|tunnel|rail|aeroway|building|roadname|housenumber)/.test(l.id))
