@@ -11,6 +11,7 @@ import { groupLabel } from "@/domain/criteria/groups";
 import type { FieldValue } from "@/domain/criteria/types";
 import { interpretAbsent } from "@/domain/scoring/absent";
 import { getAnalysis, getSiteDetail } from "@/server/run-analysis";
+import { laborShed, type LaborShed } from "@/lib/locatan/paid";
 import { PrintButton } from "./print-button";
 
 export const instant = false;
@@ -48,7 +49,10 @@ export default async function ReportPage({ params }: PageProps<"/analysis/[id]/r
   const shareOf = new Map(a.savings?.metrics.map((m) => [m.field, m]) ?? []);
   const hard = it.criteria.filter((c) => c.kind === "hard");
   const scored = site.breakdown.flatMap((b) => (byId.get(b.criterionId) ? [{ b, c: byId.get(b.criterionId)! }] : [])).sort((x, y) => y.b.weighted - x.b.weighted);
-  const sec = sv ? ["1.", "2.", "3.", "4."] : ["1.", "", "2.", "3."];
+  const sec = sv ? ["1.", "2.", "3.", "4.", "5."] : ["1.", "", "2.", "3.", "4."];
+
+  // Estudio ampliado: población en el entorno (Locatan, gratis, en caché)
+  const sheds = (await Promise.all([10, 25, 50].map((km) => laborShed(site.id, site.lat, site.lng, km)))).filter((x): x is LaborShed => x !== null);
 
   // Anexo: todos los datos, con la fuente numerada
   const values = Object.entries(site.values)
@@ -158,7 +162,28 @@ export default async function ReportPage({ params }: PageProps<"/analysis/[id]/r
           </>
         )}
 
-        <H2 n={sec[2]}>Criterios evaluados</H2>
+        <H2 n={sec[2]}>Mano de obra en el entorno</H2>
+        {sheds.length ? (
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              {sheds.map((l) => (
+                <div key={l.km} className="rounded-lg border border-slate-200 p-3">
+                  <div className="text-xs text-slate-500">A menos de {l.km} km</div>
+                  <div className="text-2xl font-bold text-slate-900">{l.population === null ? "—" : l.population.toLocaleString("es-ES")}</div>
+                  <div className="text-xs text-slate-500">personas residentes</div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Población residente en un radio alrededor de la zona (línea recta). Fuente: {sheds[0].source ?? "Locatan"}
+              {sheds[0].licence ? ` · ${sheds[0].licence}` : ""}{sheds[0].confidence ? ` · confianza ${CONF_ES[sheds[0].confidence] ?? sheds[0].confidence}` : ""}. Población municipal repartida según la superficie de cada municipio dentro del radio: orden de magnitud, poco preciso por debajo de 10 km.
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-slate-500">No disponible en este momento.</p>
+        )}
+
+        <H2 n={sec[3]}>Criterios evaluados</H2>
         {site.groupScores && (
           <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {Object.entries(site.groupScores).map(([g, v]) => (
@@ -187,7 +212,7 @@ export default async function ReportPage({ params }: PageProps<"/analysis/[id]/r
           </tbody>
         </table>
 
-        <H2 n={sec[3]}>Requisitos y avisos</H2>
+        <H2 n={sec[4]}>Requisitos y avisos</H2>
         <ul className="ml-4 list-disc text-sm">
           {hard.map((c) => (
             <li key={c.id}>
