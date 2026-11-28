@@ -18,7 +18,11 @@ import type { PickingInfo } from "@deck.gl/core";
 import { Box, Compass, Filter, Moon, RotateCcw, Sun } from "lucide-react";
 import type { Analysis, MapCell, Site } from "@/domain/criteria/types";
 import { create3DBeaconMesh } from "../pin-mesh";
-import { buildHeatRaster } from "../heat-raster";
+import { buildHeatRaster, rampCss } from "../heat-raster";
+
+/** Acento para los sitios del top (naranja de la paleta validada; contraste y daltonismo OK frente al azul). */
+const ACCENT_DARK: [number, number, number] = [217, 89, 38]; // #d95926
+const ACCENT_LIGHT: [number, number, number] = [235, 104, 52]; // #eb6834
 
 // Turbopack no sirve el worker de MapLibre: lo servimos desde /public (lo copia `npm install`, ver postinstall)
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -113,7 +117,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   }, [topSites, selected]);
 
   // Gradiente continuo (se recalcula solo si cambian las zonas visibles)
-  const heat = useMemo(() => buildHeatRaster(visibleCells), [visibleCells]);
+  const heat = useMemo(() => buildHeatRaster(visibleCells, { light: isLight }), [visibleCells, isLight]);
   const heatUrl = useMemo(() => heat?.canvas.toDataURL("image/png"), [heat]);
   // Esquinas de la imagen: arriba-izq, arriba-der, abajo-der, abajo-izq
   const heatCoords = useMemo(() => {
@@ -265,10 +269,10 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         elevationScale: is3D ? 1 : 0,
         getPosition: (s) => [s.lng, s.lat],
         getElevation: height,
-        getFillColor: (s) => (s.id === selectedSiteId ? [14, 165, 233, 255] : s.id === hovered?.cell.id ? [56, 189, 248, 245] : [16, 185, 129, 235]),
+        getFillColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...(isLight ? ACCENT_LIGHT : ACCENT_DARK), s.id === hovered?.cell.id ? 255 : 235] as RGBA),
         material: { ambient: 0.6, diffuse: 0.7, shininess: 48, specularColor: [255, 255, 255] },
         transitions: { getElevation: 500, getFillColor: 250 },
-        updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id], getElevation: [selectedSiteId, markerScale] },
+        updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id, isLight], getElevation: [selectedSiteId, markerScale] },
         onHover,
         onClick,
       }),
@@ -281,11 +285,11 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         pickable: true,
         sizeScale: 320 * markerScale,
         getPosition: (s) => [s.lng, s.lat, height(s) + 220 * markerScale],
-        getColor: (s) => (s.id === selectedSiteId ? [2, 132, 199, 255] : [245, 158, 11, 255]),
+        getColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...(isLight ? ACCENT_LIGHT : ACCENT_DARK), 255] as RGBA),
         getOrientation: (s) => [0, (spin + (s.rank ?? 1) * 45) % 360, 0],
         getScale: (s) => (s.id === selectedSiteId ? [1.3, 1.3, 1.3] : [1, 1, 1]),
         material: { ambient: 0.55, diffuse: 0.85, shininess: 64, specularColor: [255, 255, 255] },
-        updateTriggers: { getOrientation: [spin], getColor: [selectedSiteId], getScale: [selectedSiteId], getPosition: [selectedSiteId, markerScale] },
+        updateTriggers: { getOrientation: [spin], getColor: [selectedSiteId, isLight], getScale: [selectedSiteId], getPosition: [selectedSiteId, markerScale] },
         onHover,
         onClick,
       }),
@@ -423,13 +427,13 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
       {/* Leyenda */}
       <div className={`pointer-events-none absolute bottom-10 left-3.5 rounded-xl px-3 py-2 text-[11px] shadow-lg backdrop-blur-md ${panelCls}`}>
         <div className="mb-1.5 font-semibold">Aptitud de cada zona</div>
-        <div className="h-2 w-44 rounded-full" style={{ background: "linear-gradient(90deg, rgb(220,38,38), rgb(245,158,11), rgb(16,185,129))" }} />
+        <div className="h-2 w-44 rounded-full" style={{ background: rampCss(isLight) }} />
         <div className="mt-1 flex w-44 justify-between opacity-70">
-          <span>Peor</span>
-          <span>Mejor</span>
+          <span>Menos apta</span>
+          <span>Más apta</span>
         </div>
         <div className="mt-1.5 flex items-center gap-3 opacity-80">
-          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Top {TOP_BEACONS}</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full" style={{ background: "#d95926" }} /> Top {TOP_BEACONS}</span>
           <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-slate-500/60" /> Descartada</span>
         </div>
       </div>

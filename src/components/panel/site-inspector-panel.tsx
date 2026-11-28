@@ -22,7 +22,8 @@ export interface SiteInspectorPanelProps {
 const IMPORTANCE_ES: Record<string, string> = { critical: "Crítica", high: "Alta", medium: "Media", low: "Baja" };
 const IMPORTANCE_DOT: Record<string, string> = { critical: "bg-emerald-500", high: "bg-emerald-400", medium: "bg-amber-400", low: "bg-slate-400" };
 
-const scoreColor = (n: number) => (n >= 70 ? "bg-emerald-500" : n >= 45 ? "bg-amber-400" : "bg-red-500");
+// Nota por criterio = magnitud -> un solo tono (azul de la rampa); el texto va en tinta neutra
+const SCORE_BAR = "bg-[#3987e5]";
 
 function valueText(fv: FieldValue | undefined): string {
   if (!fv) return "—";
@@ -208,7 +209,7 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
                   {Object.entries(site.groupScores).sort((a, b) => b[1] - a[1]).map(([id, v]) => (
                     <div key={id}>
                       <div className="mb-0.5 flex justify-between text-xs"><span>{groupLabel(id)}</span><span className="text-slate-400">{Math.round(v)}</span></div>
-                      <div className="h-1.5 rounded-full bg-white/10"><div className={`h-1.5 rounded-full ${scoreColor(v)}`} style={{ width: `${Math.max(2, v)}%` }} /></div>
+                      <div className="h-1.5 rounded-full bg-white/10"><div className={`h-1.5 rounded-full ${SCORE_BAR}`} style={{ width: `${Math.max(2, v)}%` }} /></div>
                     </div>
                   ))}
                 </div>

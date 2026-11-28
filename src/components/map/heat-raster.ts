@@ -11,21 +11,29 @@ export type HeatRaster = { canvas: HTMLCanvasElement; bounds: [number, number, n
 
 const KM_PER_DEG_LAT = 111.32;
 
-/** Rampa de color: rojo → naranja → ámbar → lima → verde. */
-const RAMP: [number, number, number][] = [
-  [220, 38, 38], [234, 88, 12], [245, 158, 11], [234, 179, 8], [132, 204, 22], [16, 185, 129],
-];
+/**
+ * Rampa SECUENCIAL de una sola tonalidad (azul, pasos 100-700 de la paleta validada): la aptitud es una
+ * magnitud, así que más apto = más contraste con el fondo. Evita rojo-verde (no apto para daltónicos).
+ * En tema oscuro: peor = azul oscuro (se funde con el fondo), mejor = azul muy claro.
+ */
+const BLUE: [number, number, number][] = [
+  "#0d366b", "#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4", "#cde2fb",
+].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number]);
 
-export function rampColor(t: number): [number, number, number] {
-  const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 1);
-  const i = Math.min(RAMP.length - 2, Math.floor(x));
+export function rampColor(t: number, light = false): [number, number, number] {
+  const ramp = light ? [...BLUE].reverse() : BLUE;
+  const x = Math.max(0, Math.min(1, t)) * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(x));
   const f = x - i;
-  return [0, 1, 2].map((k) => Math.round(RAMP[i][k] + (RAMP[i + 1][k] - RAMP[i][k]) * f)) as [number, number, number];
+  return [0, 1, 2].map((k) => Math.round(ramp[i][k] + (ramp[i + 1][k] - ramp[i][k]) * f)) as [number, number, number];
 }
+
+/** CSS del degradado para la leyenda. */
+export const rampCss = (light = false) => `linear-gradient(90deg, ${(light ? [...BLUE].reverse() : BLUE).map((c) => `rgb(${c.join(",")})`).join(", ")})`;
 
 export function buildHeatRaster(
   cells: MapCell[],
-  opts: { sigmaKm?: number; pixelKm?: number; maxAlpha?: number } = {},
+  opts: { sigmaKm?: number; pixelKm?: number; maxAlpha?: number; light?: boolean } = {},
 ): HeatRaster | null {
   const pts = cells.filter((c) => !c.excluded && c.percentile !== null);
   if (pts.length === 0) return null;
@@ -86,7 +94,7 @@ export function buildHeatRaster(
           }
         }
       if (wSum < 1e-4) continue;
-      const [r, g, b] = rampColor(vSum / wSum);
+      const [r, g, b] = rampColor(vSum / wSum, opts.light);
       const i = (y * width + x) * 4;
       img.data[i] = r;
       img.data[i + 1] = g;
