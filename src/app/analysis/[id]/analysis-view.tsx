@@ -9,11 +9,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Sparkles, XCircle } from "lucide-react";
 import { HexAnalysisMap } from "@/components/map";
+import { OpportunitiesView } from "@/components/opportunities/opportunities-view";
 import { SiteInspectorPanel } from "@/components/panel/site-inspector-panel";
 import type { Analysis, Site } from "@/domain/criteria/types";
 
 const STATUS_ES: Record<string, string> = {
-  interpreting: "La IA está interpretando tu propuesta…",
+  interpreting: "La IA está interpretando tu petición…",
+  // modo inverso: "scoring" = comparando negocios
   screening: "Seleccionando las zonas de la región…",
   scoring: "Comparando todas las zonas…",
   explaining: "La IA está redactando por qué destacan los mejores sitios…",
@@ -90,6 +92,8 @@ export function AnalysisView({ id }: { id: string }) {
       </Centered>
     );
   }
+
+  if (analysis.mode === "business_search" && analysis.opportunities) return <OpportunitiesView analysis={analysis} />;
 
   return (
     <main className="flex h-screen w-screen flex-col gap-3 overflow-hidden bg-slate-950 p-3 lg:flex-row">

@@ -64,7 +64,7 @@ export default function Home() {
           <span className="bg-gradient-to-r from-[#86b6ef] via-[#cde2fb] to-[#D4AF37] bg-clip-text text-transparent">decidido con datos</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-slate-400">
-          Una IA interpreta tu proyecto y compara más de 6.000 zonas de Cataluña con 86 datos oficiales cada una. Cada cifra, con su fuente.
+          Describe tu negocio y te decimos dónde implantarlo, o dinos dónde estás y te decimos qué negocio montar. Una IA interpreta tu petición y compara más de 6.000 zonas de Cataluña con 86 datos oficiales cada una. Cada cifra, con su fuente.
         </p>
 
         {/* Prompt */}
@@ -80,7 +80,7 @@ export default function Home() {
             id="prompt"
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
-            placeholder="Describe tu proyecto: tipo de negocio, plantilla, necesidades, zona…"
+            placeholder="Describe tu negocio para encontrar dónde ubicarlo… o di dónde estás para saber qué montar"
             className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none placeholder:text-slate-500"
           />
           <button
@@ -96,6 +96,13 @@ export default function Home() {
 
         {/* Ejemplos */}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setBrief("Tengo un terreno en Tàrrega, ¿qué negocios me convendría montar allí?")}
+            className="rounded-full border border-[#D4AF37]/40 px-3.5 py-1.5 text-xs text-[#f0d77a] transition hover:border-[#D4AF37] hover:text-white"
+          >
+            Tengo un terreno en Tàrrega, ¿qué monto?
+          </button>
           {TEMPLATES.map((t) => (
             <button
               key={t.id}

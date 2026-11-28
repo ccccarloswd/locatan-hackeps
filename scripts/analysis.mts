@@ -17,7 +17,8 @@ while (true) {
   shown = a.agentTrace.length;
   if (a.status === "done" || a.status === "error") {
     console.log(`\nEstado: ${a.status}${a.error ? " · " + a.error : ""}`);
-    if (a.status === "done") {
+    if (a.status === "done" && a.opportunities) for (const b of a.opportunities.businesses) console.log(`  ${b.fitPct}% · puesto ${b.rank} · ${b.name}`);
+    else if (a.status === "done") {
       console.log(`Celdas para el mapa: ${a.mapCells!.length} · top: ${a.sites.length} · tamaño respuesta: ${(JSON.stringify(a).length / 1024).toFixed(0)} KB`);
       for (const s of a.sites.slice(0, 5))
         console.log(`  #${s.rank} ${s.municipality} (${s.comarca}) ${s.score} · conf ${s.confidence} · ${Object.entries(s.groupScores ?? {}).map(([g, v]) => `${g} ${v}`).join(", ")} · avisos: ${s.warnings?.length ?? 0}`);

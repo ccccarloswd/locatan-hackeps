@@ -19,6 +19,8 @@ import { listComarques } from "../agent/catalog-context";
 import { EXPLAIN_TOP, explainSites } from "../agent/explainer";
 import { interpretProposal, InterpreterError } from "../agent/interpreter";
 import { estimateSavings } from "../agent/savings";
+import { findOpportunities } from "../agent/opportunities";
+import { routeBrief } from "../agent/router";
 import { AGENT_MODEL } from "../agent/model";
 import type { AgentStep, Analysis, Interpretation, MapCell, Site } from "../domain/criteria/types";
 import { pickSpreadTop } from "../domain/scoring/diversify";
@@ -83,6 +85,21 @@ export async function runAnalysis(id: string): Promise<Analysis> {
     a.h3Res = catalonia.h3Res;
     const zoneValues = catalonia.zones.map((z) => z.values);
     trace("tool_result", `Datos cargados: ${catalonia.zones.length} zonas de Cataluña`, { tool: "locatan", detail: `${catalonia.stats.ms} ms` });
+
+    // 0b. ¿Busca sitio para un negocio o negocio para un sitio?
+    const route = await routeBrief(a.brief);
+    a.mode = route.mode;
+    if (route.mode === "business_search") {
+      trace("thought", `Modo inverso: qué negocios encajan en ${route.place ?? "el lugar indicado"}`, { detail: `Modelo ${AGENT_MODEL}` });
+      a.status = "scoring";
+      const o = await findOpportunities(a.brief, route.place, catalonia.zones);
+      a.opportunities = o.opportunities;
+      a.interpretation = { ...EMPTY_INTERPRETATION, summary: `Negocios para ${o.opportunities.place.name}`, region: o.opportunities.place.name };
+      trace("message", `${o.opportunities.businesses.length} negocios comparados con ${catalonia.zones.length} zonas de Cataluña`, { detail: o.cached ? "reutilizado" : `${(o.ms / 1000).toFixed(1)} s` });
+      a.status = "done";
+      persist(id);
+      return a;
+    }
 
     // 1. IA intérprete
     trace("thought", "Interpretando la propuesta", { detail: `Modelo ${AGENT_MODEL}` });

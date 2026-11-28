@@ -203,6 +203,41 @@ export const Savings = z.object({
 });
 export type Savings = z.infer<typeof Savings>;
 
+/* ---------- Modo inverso: "estoy en X, ¿qué negocio monto?" ---------- */
+
+export const AnalysisMode = z.enum(["site_search", "business_search"]);
+export type AnalysisMode = z.infer<typeof AnalysisMode>;
+
+export const ZoneTrait = z.object({
+  field: z.string(),
+  label: z.string(),
+  value: z.string(), // ya formateado
+  percentile: z.number(), // % de zonas de Cataluña con un valor MENOR (0-100)
+  good: z.boolean().nullable(), // true = es una ventaja, false = desventaja, null = depende del negocio
+});
+export type ZoneTrait = z.infer<typeof ZoneTrait>;
+
+export const Opportunity = z.object({
+  name: z.string(),
+  summary: z.string(),
+  reasons: z.array(z.string()),
+  risks: z.array(z.string()),
+  fitPct: z.number(), // la mejor zona del lugar es mejor que el X % de Cataluña para este negocio
+  rank: z.number(), // puesto de esa zona en Cataluña para este negocio
+  of: z.number(),
+  metrics: z.array(z.object({ field: z.string(), label: z.string(), importance: Importance, betterThanPct: z.number().nullable() })),
+  brief: z.string(), // propuesta lista para buscar las mejores zonas de Cataluña para este negocio
+});
+export type Opportunity = z.infer<typeof Opportunity>;
+
+export const Opportunities = z.object({
+  place: z.object({ name: z.string(), comarca: z.string().nullable(), kind: z.enum(["municipality", "comarca"]), zones: z.number(), lat: z.number(), lng: z.number() }),
+  profileSummary: z.string(),
+  traits: z.array(ZoneTrait),
+  businesses: z.array(Opportunity),
+});
+export type Opportunities = z.infer<typeof Opportunities>;
+
 export const Analysis = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -214,6 +249,8 @@ export const Analysis = z.object({
   mapCells: z.array(MapCell).optional(), // en la API: TODAS las zonas, versión ligera, para el mapa de calor
   error: z.string().optional(), // mensaje si status = "error"
   notes: z.array(z.string()).optional(), // arreglos e información del validador
+  mode: AnalysisMode.optional(), // por defecto "site_search"
+  opportunities: Opportunities.optional(), // solo en modo "business_search"
   savings: Savings.optional(), // ahorro estimado del top 3 (no aparece si la IA falla)
   agentTrace: z.array(AgentStep),
   chat: z.array(ChatMessage),
