@@ -34,6 +34,12 @@ REGLAS
    - Hay negocios sin ningún requisito. No inventes requisitos para rellenar.
    - Un mismo dato puede ser requisito para un negocio y aviso para otro (p. ej. zona inundable: requisito
      para una residencia de mayores, aviso para una nave logística).
+   - Casos frontera, decide SIEMPRE así:
+     · Pendiente: requisito solo si el negocio necesita una gran superficie llana para operar (naves, granjas,
+       plantas, almacenes) y con un umbral alto (> 15°, terreno donde no se puede construir). Para el resto,
+       aviso (> 8-10°: más obra). Nunca un requisito de pendiente baja (≤ 10°).
+     · Zona inundable: requisito solo si hay personas vulnerables o mercancía que no puede mojarse; si no, aviso.
+     · Cobertura del suelo: requisito solo si la actividad depende del suelo (cultivo, ganadería).
    Ejemplos:
    - Bodega con viña: requisito = suelo cultivable (land_cover_class in [cropland]); aviso = pendiente > 5° para la nave.
    - Granja porcina: requisito = suelo rústico (no built_up); aviso = mucha población cerca.

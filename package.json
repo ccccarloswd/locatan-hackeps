@@ -15,7 +15,8 @@
     "precompute": "tsx --env-file=.env.local scripts/precompute-catalonia.mts",
     "interpret": "tsx --env-file=.env.local scripts/interpret.mts",
     "analysis": "tsx --env-file=.env.local scripts/analysis.mts",
-    "explain": "tsx --env-file=.env.local scripts/explain.mts"
+    "explain": "tsx --env-file=.env.local scripts/explain.mts",
+    "stability": "tsx --env-file=.env.local scripts/stability.mts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",

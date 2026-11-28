@@ -9,6 +9,7 @@ import { Agent } from "@mastra/core/agent";
 import type { Interpretation, Site, SiteExplanation } from "../domain/criteria/types";
 import { buildSiteBrief, formatSiteBrief, type SiteBrief } from "./explainer-context";
 import { AiExplanations } from "./explainer-schema";
+import { aiCacheKey, normalizeBrief, readAiCache, writeAiCache } from "./ai-cache";
 import { AGENT_MODEL } from "./model";
 import { validateExplanations } from "./validate-explanations";
 
@@ -30,7 +31,7 @@ REGLAS
 7. Una explicación por sitio, con el id EXACTO. Todo en ESPAÑOL.
 `.trim();
 
-export type ExplainResult = { explanations: Map<string, SiteExplanation>; attempts: number; failed: string[]; ms: number };
+export type ExplainResult = { explanations: Map<string, SiteExplanation>; attempts: number; failed: string[]; ms: number; cached?: boolean };
 
 export async function explainSites(
   brief: string,
@@ -50,13 +51,19 @@ export async function explainSites(
     `SITIOS A EXPLICAR (${briefs.length}):\n\n${briefs.map(formatSiteBrief).join("\n\n")}`,
   ].join("\n\n");
 
+  // Mismos sitios con los mismos datos + misma propuesta -> mismas explicaciones (caché)
+  const model = opts.model ?? AGENT_MODEL;
+  const cacheKey = aiCacheKey("explanations", [normalizeBrief(brief), model, INSTRUCTIONS, context]);
+  const cached = readAiCache<[string, SiteExplanation][]>(cacheKey);
+  if (cached) return { explanations: new Map(cached), attempts: 0, failed: [], ms: Date.now() - t0, cached: true };
+
   const done = new Map<string, SiteExplanation>();
   let pending = briefs;
   let message = context;
   let attempt = 0;
   while (pending.length && attempt < MAX_ATTEMPTS) {
     attempt++;
-    const res = await agent.generate(message, { structuredOutput: { schema: AiExplanations } });
+    const res = await agent.generate(message, { structuredOutput: { schema: AiExplanations }, modelSettings: { temperature: 0 } });
     const parsed = AiExplanations.safeParse(res.object);
     if (!parsed.success) throw new Error(`La IA devolvió explicaciones con formato incorrecto: ${parsed.error.message}`);
     const v = validateExplanations(parsed.data, pending, brief);
@@ -68,5 +75,6 @@ export async function explainSites(
       `Vuelve a escribir SOLO estos sitios: ${pending.map((b) => b.id).join(", ")}, corrigiendo estos ERRORES:\n${v.errors.map((e) => `- ${e}`).join("\n")}`,
     ].join("\n\n");
   }
+  if (!pending.length) writeAiCache(cacheKey, [...done]); // solo se guarda si están todos bien
   return { explanations: done, attempts: attempt, failed: pending.map((b) => b.id), ms: Date.now() - t0 };
 }

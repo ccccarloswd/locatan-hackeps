@@ -10,6 +10,7 @@
 import { Agent } from "@mastra/core/agent";
 import { TEMPLATES } from "../domain/criteria/templates";
 import type { FieldValue, Interpretation } from "../domain/criteria/types";
+import { aiCacheKey, normalizeBrief, readAiCache, writeAiCache } from "./ai-cache";
 import { buildCatalogContext } from "./catalog-context";
 import { AiInterpretation } from "./interpreter-schema";
 import { buildInterpreterInstructions } from "./interpreter-prompt";
@@ -28,6 +29,7 @@ export type InterpretResult = {
   attempts: number; // 1 = a la primera, 2 = tuvo que corregir
   firstAttemptErrors: string[]; // lo que tuvo que corregir (para la traza)
   ms: number;
+  cached?: boolean; // true = respuesta reutilizada de la caché (misma propuesta)
 };
 
 export async function interpretProposal(
@@ -36,16 +38,19 @@ export async function interpretProposal(
   opts: { model?: string } = {},
 ): Promise<InterpretResult> {
   const t0 = Date.now();
-  const agent = new Agent({
-    id: "interpreter",
-    name: "Intérprete de propuestas",
-    instructions: buildInterpreterInstructions({ catalog: buildCatalogContext(ctx.zones), comarques: ctx.comarques, templates: TEMPLATES }),
-    model: opts.model ?? AGENT_MODEL,
-  });
+  const model = opts.model ?? AGENT_MODEL;
+  const instructions = buildInterpreterInstructions({ catalog: buildCatalogContext(ctx.zones), comarques: ctx.comarques, templates: TEMPLATES });
+
+  // Misma propuesta + mismo modelo + mismas instrucciones/datos -> misma interpretación (caché)
+  const cacheKey = aiCacheKey("interpretation", [normalizeBrief(brief), model, instructions]);
+  const cached = readAiCache<InterpretResult>(cacheKey);
+  if (cached) return { ...cached, cached: true, ms: Date.now() - t0 };
+
+  const agent = new Agent({ id: "interpreter", name: "Intérprete de propuestas", instructions, model });
 
   const ask = async (message: string) => {
     try {
-      const res = await agent.generate(message, { structuredOutput: { schema: AiInterpretation } });
+      const res = await agent.generate(message, { structuredOutput: { schema: AiInterpretation }, modelSettings: { temperature: 0 } });
       const parsed = AiInterpretation.safeParse(res.object);
       if (!parsed.success) throw new InterpreterError("La IA devolvió una respuesta con formato incorrecto", [parsed.error.message]);
       return parsed.data;
@@ -61,7 +66,11 @@ export async function interpretProposal(
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const answer = await ask(message);
     const v = validateInterpretation(answer, ctx);
-    if (v.ok) return { interpretation: v.interpretation, notes: v.notes, attempts: attempt, firstAttemptErrors: firstErrors, ms: Date.now() - t0 };
+    if (v.ok) {
+      const result: InterpretResult = { interpretation: v.interpretation, notes: v.notes, attempts: attempt, firstAttemptErrors: firstErrors, ms: Date.now() - t0 };
+      writeAiCache(cacheKey, result);
+      return result;
+    }
     if (attempt === 1) firstErrors = v.errors;
     lastErrors = v.errors;
     message = [

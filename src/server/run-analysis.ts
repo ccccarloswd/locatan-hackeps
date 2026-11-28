@@ -88,7 +88,7 @@ export async function runAnalysis(id: string): Promise<Analysis> {
     if (r.attempts > 1) trace("thought", "La IA ha corregido su primera respuesta", { detail: r.firstAttemptErrors.join(" · ") });
     const soft = r.interpretation.criteria.filter((c) => c.kind === "soft");
     const hard = r.interpretation.criteria.filter((c) => c.kind === "hard");
-    trace("message", `${r.interpretation.summary}`, { detail: `${soft.length} métricas en ${r.interpretation.groups?.length ?? 0} criterios · ${hard.filter((c) => c.severity === "exclude").length} requisitos · ${hard.filter((c) => c.severity === "warn").length} avisos · ${(r.ms / 1000).toFixed(1)} s` });
+    trace("message", `${r.interpretation.summary}`, { detail: `${soft.length} métricas en ${r.interpretation.groups?.length ?? 0} criterios · ${hard.filter((c) => c.severity === "exclude").length} requisitos · ${hard.filter((c) => c.severity === "warn").length} avisos · ${r.cached ? "misma propuesta que un análisis anterior: interpretación reutilizada" : `${(r.ms / 1000).toFixed(1)} s`}` });
 
     // 2. Región
     a.status = "screening";
@@ -119,7 +119,7 @@ export async function runAnalysis(id: string): Promise<Analysis> {
         const ex = await explainSites(a.brief, r.interpretation, a.sites);
         for (const s of a.sites) s.explanation = ex.explanations.get(s.id) ?? null;
         trace("message", `${ex.explanations.size} explicaciones con datos citados`, {
-          detail: `${(ex.ms / 1000).toFixed(1)} s${ex.attempts > 1 ? ` · ${ex.attempts} intentos` : ""}${ex.failed.length ? ` · sin explicar: ${ex.failed.length}` : ""}`,
+          detail: `${ex.cached ? "reutilizadas" : `${(ex.ms / 1000).toFixed(1)} s`}${ex.attempts > 1 ? ` · ${ex.attempts} intentos` : ""}${ex.failed.length ? ` · sin explicar: ${ex.failed.length}` : ""}`,
         });
       } catch (e) {
         a.notes = [...(a.notes ?? []), "No se pudieron generar las explicaciones; el ranking y los datos son correctos."];
