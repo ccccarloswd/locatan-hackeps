@@ -31,8 +31,8 @@ export function buildHeatRaster(
   if (pts.length === 0) return null;
   const sigma = opts.sigmaKm ?? 2.6; // suavizado
   const cutoff = sigma * 2.8; // más allá no influye
-  const pixelKm = opts.pixelKm ?? 0.5; // resolución de la imagen
-  const maxAlpha = opts.maxAlpha ?? 200;
+  const pixelKm = opts.pixelKm ?? 0.35; // resolución de la imagen
+  const maxAlpha = opts.maxAlpha ?? 255;
 
   // Extensión con margen
   const lat0 = pts.reduce((a, c) => a + c.lat, 0) / pts.length;
@@ -91,9 +91,15 @@ export function buildHeatRaster(
       img.data[i] = r;
       img.data[i + 1] = g;
       img.data[i + 2] = b;
-      img.data[i + 3] = Math.round(maxAlpha * Math.min(1, wSum / fullWeight));
+      // Opacidad UNIFORME donde hay zonas cerca (aspecto sólido) y borde corto y limpio donde se acaban
+      img.data[i + 3] = Math.round(maxAlpha * smoothstep(0.12, 0.3, wSum / fullWeight));
     }
   }
   ctx.putImageData(img, 0, 0);
   return { canvas, bounds: [minLng, minLat, maxLng, maxLat] };
 }
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};

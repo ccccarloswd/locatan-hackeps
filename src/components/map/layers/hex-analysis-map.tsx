@@ -8,11 +8,11 @@
  *  - Etiquetas flotantes del top 3, vista 3/4 ↔ 2D, tema oscuro/claro, filtros y tooltip.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Map, { Marker, NavigationControl, ScaleControl, useControl, type MapRef } from "react-map-gl/maplibre";
+import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, useControl, type MapRef } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { setWorkerUrl } from "maplibre-gl";
+import { setWorkerUrl, type Map as MaplibreMap } from "maplibre-gl";
 import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
-import { BitmapLayer, ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
+import { ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
 import { SimpleMeshLayer } from "@deck.gl/mesh-layers";
 import type { PickingInfo } from "@deck.gl/core";
 import { Box, Compass, Filter, Moon, RotateCcw, Sun } from "lucide-react";
@@ -38,6 +38,8 @@ const BASEMAPS: Record<MapTheme, string> = {
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
 };
+/** Primera capa de nombres en los estilos de CARTO (dark-matter y positron): el gradiente va justo debajo. */
+const FIRST_LABEL_LAYER = "waterway_label";
 const CAMERA_3D = { pitch: 55, bearing: -25 };
 const TOP_COLUMNS = 10;
 const TOP_BEACONS = 5;
@@ -74,6 +76,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [theme, setTheme] = useState<MapTheme>("dark");
   const [spin, setSpin] = useState(0);
+  const [firstLabelId, setFirstLabelId] = useState<string | undefined>(undefined);
   const beaconMesh = useMemo(() => create3DBeaconMesh(6), []);
   const isLight = theme === "light";
 
@@ -105,6 +108,13 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
 
   // Gradiente continuo (se recalcula solo si cambian las zonas visibles)
   const heat = useMemo(() => buildHeatRaster(visibleCells), [visibleCells]);
+  const heatUrl = useMemo(() => heat?.canvas.toDataURL("image/png"), [heat]);
+  // Esquinas de la imagen: arriba-izq, arriba-der, abajo-der, abajo-izq
+  const heatCoords = useMemo(() => {
+    if (!heat) return undefined;
+    const [w, sLat, e, n] = heat.bounds;
+    return [[w, n], [e, n], [e, sLat], [w, sLat]] as [[number, number], [number, number], [number, number], [number, number]];
+  }, [heat]);
 
   const height = (s: Site) => 400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0);
 
@@ -128,7 +138,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
     const src = pool.length ? pool : cells;
     const lat = src.length ? src.reduce((a, c) => a + c.lat, 0) / src.length : 41.7;
     const lng = src.length ? src.reduce((a, c) => a + c.lng, 0) / src.length : 1.5;
-    return { latitude: lat, longitude: lng, zoom: src.length > 2000 ? 7.3 : 8.6, ...CAMERA_3D };
+    return { latitude: lat, longitude: lng, zoom: src.length > 2000 ? 8.4 : 9, ...CAMERA_3D };
   }, [cells]);
 
   // Vuelo al sitio seleccionado
@@ -137,6 +147,31 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
     if (!target || !mapRef.current) return;
     mapRef.current.flyTo({ center: [target.lng, target.lat], zoom: Math.max(mapRef.current.getZoom(), 10.5), pitch: is3D ? CAMERA_3D.pitch : 0, duration: 900 });
   }, [selectedSiteId, cells, is3D]);
+
+  // Etiquetas del mapa base: por encima del gradiente y más legibles (municipios = lo que interesa)
+  const styleLabels = useCallback(
+    (map: MaplibreMap, light: boolean) => {
+      const layers = map.getStyle().layers ?? [];
+      setFirstLabelId(layers.find((l) => l.type === "symbol")?.id);
+      for (const l of layers) {
+        if (l.type !== "symbol" || !/place|label/i.test(l.id)) continue;
+        map.setPaintProperty(l.id, "text-color", light ? "#0f172a" : "#f1f5f9");
+        map.setPaintProperty(l.id, "text-halo-color", light ? "rgba(255,255,255,0.95)" : "rgba(2,6,23,0.9)");
+        map.setPaintProperty(l.id, "text-halo-width", 1.6);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    const apply = () => styleLabels(map, isLight);
+    map.once("style.load", apply);
+    return () => {
+      map.off("style.load", apply);
+    };
+  }, [isLight, styleLabels]);
 
   const toggle3D = useCallback(() => {
     setIs3D((prev) => {
@@ -168,18 +203,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
 
   const layers = useMemo(
     () => [
-      // 1. Mapa de calor: imagen continua interpolada (ver heat-raster.ts), sin cuadrícula
-      ...(heat
-        ? [
-            new BitmapLayer({
-              id: "heat-gradient",
-              image: heat.canvas,
-              bounds: heat.bounds,
-              opacity: isLight ? 0.5 : 0.6,
-              textureParameters: { minFilter: "linear", magFilter: "linear" },
-            }),
-          ]
-        : []),
+      // 1. El mapa de calor es una capa nativa de MapLibre (<Source type="image">), debajo de los nombres.
 
       // 1b. Capa invisible para el tooltip y el clic en cualquier zona
       new ScatterplotLayer<MapCell>({
@@ -259,7 +283,21 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         mapStyle={BASEMAPS[theme]}
         style={{ width: "100%", height: "100%" }}
         maxPitch={75}
+        onLoad={(e) => {
+          const map = e.target;
+          styleLabels(map, theme === "light");
+        }}
       >
+        {heat && (
+          <Source id="heat" type="image" url={heatUrl!} coordinates={heatCoords!}>
+            <Layer
+              id="heat-gradient"
+              type="raster"
+              beforeId={firstLabelId ?? FIRST_LABEL_LAYER}
+              paint={{ "raster-opacity": isLight ? 0.6 : 0.72, "raster-resampling": "linear", "raster-fade-duration": 0 }}
+            />
+          </Source>
+        )}
         <DeckGLOverlay layers={layers} />
 
         {is3D &&
