@@ -10,6 +10,11 @@ export const IMPORTANCE_POINTS: Record<Importance, number> = {
 /** Grupo implícito para métricas sin grupo (o grupo desconocido). */
 export const DEFAULT_GROUP_ID = "_other";
 
+/** Grupo al que pertenece una métrica (el implícito si no tiene o no existe). */
+export function resolveGroupId(c: Criterion, groups: CriterionGroup[]): string {
+  return c.group && groups.some((g) => g.id === c.group) ? c.group : DEFAULT_GROUP_ID;
+}
+
 /**
  * Calcula el peso efectivo de cada métrica (criterio `soft`) en dos niveles:
  *
@@ -47,7 +52,7 @@ export function computeWeights(criteria: Criterion[], groups: CriterionGroup[] =
   // Agrupar las métricas (las que no tienen grupo, o lo tienen desconocido, van al implícito)
   const members = new Map<string, Criterion[]>();
   for (const c of soft) {
-    const gid = c.group && groupById.has(c.group) ? c.group : DEFAULT_GROUP_ID;
+    const gid = resolveGroupId(c, groups);
     members.set(gid, [...(members.get(gid) ?? []), c]);
   }
 

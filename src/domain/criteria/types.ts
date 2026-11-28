@@ -21,6 +21,9 @@ export const FieldValue = z.object({
   sourceUrl: z.string().nullable().optional(),
   vintage: z.string().nullable(), // dataset_vintage
   confidence: z.enum(["high", "medium", "low"]).nullable(),
+  // Si el valor no viene tal cual de Locatan sino interpretado por nosotros (p. ej. "absent" en
+  // flood_zone = "sin zona inundable cartografiada"), aquí va la explicación para la interfaz.
+  note: z.string().optional(),
 });
 export type FieldValue = z.infer<typeof FieldValue>;
 
@@ -52,6 +55,8 @@ export const Criterion = z.object({
   // hard
   op: z.enum(["lt", "lte", "gt", "gte", "eq", "neq", "in", "not_in"]).optional(),
   threshold: z.union([z.number(), z.string(), z.array(z.string())]).optional(),
+  // "exclude" = descarta el sitio (solo lo evidente); "warn" = no descarta, solo avisa. Por defecto "exclude".
+  severity: z.enum(["exclude", "warn"]).optional(),
   // soft
   direction: z.enum(["higher_better", "lower_better"]).optional(),
   weight: z.number().min(0).max(1).optional(), // legado: solo se usa si no hay importance
@@ -100,6 +105,17 @@ export const SiteExplanation = z.object({
 });
 export type SiteExplanation = z.infer<typeof SiteExplanation>;
 
+export const SiteWarning = z.object({
+  kind: z.enum([
+    "constraint", // incumple una restricción "warn" (p. ej. pendiente de 8° con recomendado ≤ 5°)
+    "unknown_constraint", // no hay dato para comprobar una restricción
+    "missing_key_data", // falta una métrica que pesa mucho (≥ 15 %)
+  ]),
+  criterionId: z.string(),
+  message: z.string(),
+});
+export type SiteWarning = z.infer<typeof SiteWarning>;
+
 export const Site = z.object({
   id: z.string(), // índice H3
   lat: z.number(),
@@ -114,6 +130,9 @@ export const Site = z.object({
   rank: z.number().nullable(), // 1 = mejor; null si excluido
   breakdown: z.array(ScoreItem),
   explanation: SiteExplanation.nullable(), // solo para el top N
+  warnings: z.array(SiteWarning).optional(),
+  groupScores: z.record(z.string(), z.number()).optional(), // nota 0-100 por criterio (grupo)
+  percentile: z.number().min(0).max(1).optional(), // posición en el ranking (1 = mejor). Para el color del mapa
 });
 export type Site = z.infer<typeof Site>;
 
@@ -152,6 +171,7 @@ export const Analysis = z.object({
   stats: z.object({
     candidates: z.number(),
     excluded: z.number(),
+    exclusionsByCriterion: z.record(z.string(), z.number()).optional(), // nº de zonas descartadas por cada restricción
     locatanCalls: z.number(),
     costEurCents: z.number(),
   }),
