@@ -126,9 +126,11 @@ export function CompareDialog({ analysis, onClose }: { analysis: Analysis; onClo
         {/* Top 10: arrastrar a un hueco o clic para añadir */}
         <div className="border-b border-white/10 px-5 py-3">
           <p className="mb-2 text-[11px] text-slate-400">Arrastra una zona del top 10 a un hueco, o haz clic para añadirla</p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid max-h-[36vh] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-5">
             {top.map((s) => {
               const inUse = slots.includes(s.id);
+              const sv = analysis.savings?.sites.find((x) => x.siteId === s.id);
+              const bestGroup = Object.entries(s.groupScores ?? {}).sort((a, b) => b[1] - a[1])[0];
               return (
                 <button
                   key={s.id}
@@ -136,11 +138,28 @@ export function CompareDialog({ analysis, onClose }: { analysis: Analysis; onClo
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("text/plain", s.id)}
                   onClick={() => put(s.id)}
-                  className={`inline-flex cursor-grab items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition active:cursor-grabbing ${inUse ? "border-sky-400/50 bg-sky-500/10 text-white" : "border-white/10 text-slate-300 hover:border-white/30"}`}
+                  className={`group relative flex cursor-grab flex-col gap-1.5 rounded-xl border p-2.5 text-left transition active:cursor-grabbing ${
+                    inUse ? "border-sky-400/70 bg-sky-500/10 ring-1 ring-sky-400/40" : "border-white/10 bg-white/[0.03] hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.06]"
+                  }`}
                 >
-                  <GripVertical className="h-3 w-3 text-slate-500" />
-                  <span className="rounded px-1 text-[10px] font-bold text-slate-950" style={{ background: rgbCss(pillarRgb(s.rank)) }}>{s.rank}</span>
-                  {s.municipality}
+                  <div className="flex items-start gap-2">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold text-slate-950" style={{ background: rgbCss(pillarRgb(s.rank)) }}>{s.rank}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-white">{s.municipality}</div>
+                      <div className="truncate text-[11px] text-slate-400">{s.comarca}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-bold text-white">{s.score.toFixed(1)}</div>
+                      <GripVertical className="ml-auto mt-0.5 h-3.5 w-3.5 text-slate-600 group-hover:text-slate-400" />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {sv && <span className="rounded-full bg-[#D4AF37] px-1.5 py-0.5 text-[10px] font-bold text-slate-950">−{sv.totalPct.toLocaleString("es-ES")} % costes</span>}
+                    {bestGroup && <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">Fuerte en {groupLabel(bestGroup[0]).toLowerCase()} · {Math.round(bestGroup[1])}</span>}
+                    {(s.warnings?.length ?? 0) > 0 && <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">{s.warnings!.length} aviso{s.warnings!.length > 1 ? "s" : ""}</span>}
+                  </div>
+                  {s.explanation && <p className="line-clamp-2 text-[11px] leading-snug text-slate-400">{s.explanation.headline}</p>}
+                  {inUse && <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sky-500 text-white"><Check className="h-3 w-3" /></span>}
                 </button>
               );
             })}
