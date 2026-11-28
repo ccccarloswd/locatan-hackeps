@@ -60,6 +60,14 @@ describe("getLocatanData", () => {
     expect(r.stats).toMatchObject({ points: 60, batches: 3, fromCache: 0, failedFields: 0 });
   });
 
+  it("parte los campos en grupos de 50 (límite de Locatan) y junta el resultado", async () => {
+    const { impl, calls } = fakeLocatan();
+    const fields = Array.from({ length: 97 }, (_, i) => `f${i}`);
+    const r = await getLocatanData(pts(2), fields, { ...base, fetchImpl: impl });
+    expect(calls.map((c) => c.fields.length)).toEqual([50, 47]);
+    expect(Object.keys(r.values.get("p1")!)).toHaveLength(97);
+  });
+
   it("no pide los campos desactivados (Natura 2000)", async () => {
     const { impl, calls } = fakeLocatan();
     await getLocatanData(pts(1), ["elevation_m", "intersects_natura2000"], { ...base, fetchImpl: impl });

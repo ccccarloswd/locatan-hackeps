@@ -152,6 +152,10 @@ Mastra (agente) · Gemini (modelo) · Auth0 (login, al final) · Tiger Data (Pos
 
 **Juntos al final:** diseño visual (3D, modelos, animaciones, landing), demo y pitch, entrega.
 
+### Pendientes apuntados
+- [ ] Plantilla `rural-tourism`: usa `tree_cover_pct`, que no tiene datos en Cataluña → cambiar por `ndvi_current` (vegetación).
+- [ ] Revisar que todas las plantillas solo usen campos de `src/lib/locatan/fields.ts` (los precalculados).
+
 ### Punto de unión
 La interfaz carga un mock (`data/sample/mocks/analysis.agrifood.json`). Cuando `/api/analysis` esté listo, se cambia la carga por la llamada: **mismo tipo `Analysis`**, la interfaz no se toca.
 

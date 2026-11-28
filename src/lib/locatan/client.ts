@@ -17,6 +17,8 @@ import { missingField, toFieldValue, type RawField } from "./convert";
 if (typeof window !== "undefined") throw new Error("src/lib/locatan/client.ts solo puede usarse en el servidor");
 
 export const BATCH_SIZE = 25;
+/** Locatan rechaza más de 50 campos por petición (too_many_fields). */
+export const MAX_FIELDS_PER_REQUEST = 50;
 
 /** Campos que no pedimos por defecto porque fallan siempre y ralentizan los lotes. */
 export const DISABLED_FIELDS = new Set(["intersects_natura2000"]);
@@ -50,8 +52,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type BatchOutcome = { values: Record<string, FieldValue>[]; retryable: Set<string>[] };
 
-/** Llama a /v1/fetch/batch con reintentos HTTP. */
+/** Igual que fetchBatchOnce pero parte los campos en grupos de 50 y junta los resultados. */
 async function fetchBatch(points: LocatanPoint[], fields: string[], o: Required<Pick<GetDataOptions, "apiKey" | "apiBase">> & { fetchImpl: typeof fetch }): Promise<BatchOutcome> {
+  const merged: BatchOutcome = { values: points.map(() => ({})), retryable: points.map(() => new Set()) };
+  for (let i = 0; i < fields.length; i += MAX_FIELDS_PER_REQUEST) {
+    const part = await fetchBatchOnce(points, fields.slice(i, i + MAX_FIELDS_PER_REQUEST), o);
+    part.values.forEach((v, j) => Object.assign(merged.values[j], v));
+    part.retryable.forEach((s, j) => s.forEach((f) => merged.retryable[j].add(f)));
+  }
+  return merged;
+}
+
+/** Llama a /v1/fetch/batch (≤ 50 campos) con reintentos HTTP. */
+async function fetchBatchOnce(points: LocatanPoint[], fields: string[], o: Required<Pick<GetDataOptions, "apiKey" | "apiBase">> & { fetchImpl: typeof fetch }): Promise<BatchOutcome> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
