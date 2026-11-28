@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sample:fetch": "tsx --env-file=.env.local scripts/fetch-sample.mts",
+    "sample:mocks": "tsx scripts/build-mocks.mts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",

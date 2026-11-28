@@ -1,0 +1,175 @@
+{
+ "id": "mock-in-progress",
+ "createdAt": "2026-11-28T14:00:00.000Z",
+ "status": "screening",
+ "brief": "Queremos montar una planta de procesado y envasado de fruta con unos 40 trabajadores. Necesitamos mucha potencia eléctrica para las cámaras frigoríficas, acceso rápido a la autovía para los camiones y estar cerca de zonas de cultivo. Preferimos la zona de Lleida.",
+ "interpretation": {
+  "summary": "Planta agroalimentaria: Procesado, envasado o cámaras frigoríficas de fruta, carne o lácteos.",
+  "businessType": "agrifood-processing",
+  "templateId": "agrifood-processing",
+  "region": "Lleida",
+  "assumptions": [
+   "Se necesita una parcela de al menos 1 ha.",
+   "La plantilla vendrá mayoritariamente de un radio de 30 km.",
+   "No se requiere suelo calificado como industrial (se verificará después con el ayuntamiento)."
+  ],
+  "clarifyingQuestions": [
+   "¿Qué potencia eléctrica aproximada necesitáis (MW)?",
+   "¿Tenéis un presupuesto máximo por m² de suelo?",
+   "¿Hay alguna comarca que queráis descartar?"
+  ],
+  "criteria": [
+   {
+    "id": "slope",
+    "field": "slope_deg",
+    "label": "Pendiente del terreno",
+    "kind": "hard",
+    "op": "lte",
+    "threshold": 5,
+    "rationale": "Una nave grande necesita terreno llano; por encima de 5° el movimiento de tierras encarece mucho la obra.",
+    "origin": "template"
+   },
+   {
+    "id": "flood",
+    "field": "flood_zone",
+    "label": "Zona inundable",
+    "kind": "hard",
+    "op": "not_in",
+    "threshold": [
+     "high"
+    ],
+    "rationale": "Una inundación pararía la cadena de frío y la producción.",
+    "origin": "template"
+   },
+   {
+    "id": "road",
+    "field": "nearest_major_road_distance_m",
+    "label": "Distancia a vía rápida",
+    "kind": "soft",
+    "direction": "lower_better",
+    "weight": 0.25,
+    "rationale": "Decenas de camiones diarios: cada km extra es coste logístico.",
+    "origin": "template"
+   },
+   {
+    "id": "grid",
+    "field": "grid_capacity_available_mw",
+    "label": "Capacidad de red disponible",
+    "kind": "soft",
+    "direction": "higher_better",
+    "weight": 0.2,
+    "rationale": "Las cámaras frigoríficas consumen mucho; sin capacidad en el nudo, la conexión puede tardar años.",
+    "origin": "template"
+   },
+   {
+    "id": "labour",
+    "field": "unemployment_rate_pct",
+    "label": "Mano de obra disponible (paro)",
+    "kind": "soft",
+    "direction": "higher_better",
+    "weight": 0.15,
+    "rationale": "Contratar 40 personas es más fácil donde hay más población buscando empleo.",
+    "origin": "template"
+   },
+   {
+    "id": "substation",
+    "field": "nearest_substation_distance_m",
+    "label": "Distancia a subestación",
+    "kind": "soft",
+    "direction": "lower_better",
+    "weight": 0.1,
+    "rationale": "Cuanto más cerca, más barata la línea de conexión.",
+    "origin": "template"
+   },
+   {
+    "id": "rent",
+    "field": "rent_est_eur_m2_month",
+    "label": "Alquiler de vivienda",
+    "kind": "soft",
+    "direction": "lower_better",
+    "weight": 0.1,
+    "rationale": "Vivienda asequible para atraer y retener trabajadores.",
+    "origin": "template"
+   },
+   {
+    "id": "seveso",
+    "field": "distance_to_nearest_seveso_m",
+    "label": "Distancia a industria Seveso",
+    "kind": "soft",
+    "direction": "higher_better",
+    "weight": 0.1,
+    "rationale": "Alejarse de industrias de riesgo químico reduce riesgos y trámites.",
+    "origin": "template"
+   },
+   {
+    "id": "crime",
+    "field": "crime_rate_permille",
+    "label": "Criminalidad",
+    "kind": "soft",
+    "direction": "lower_better",
+    "weight": 0.05,
+    "rationale": "Seguridad de las instalaciones y del personal.",
+    "origin": "template"
+   },
+   {
+    "id": "solar",
+    "field": "solar_mj_m2_year",
+    "label": "Radiación solar (autoconsumo)",
+    "kind": "soft",
+    "direction": "higher_better",
+    "weight": 0.05,
+    "rationale": "Permite autoconsumo solar en la cubierta para abaratar la factura.",
+    "origin": "template"
+   },
+   {
+    "id": "cropland",
+    "field": "land_cover_class",
+    "label": "Suelo agrícola alrededor",
+    "kind": "hard",
+    "op": "in",
+    "threshold": [
+     "cropland",
+     "built_up"
+    ],
+    "rationale": "Has dicho que quieres estar cerca de zonas de cultivo: descarto zonas de matorral o forestales.",
+    "origin": "ai"
+   }
+  ]
+ },
+ "h3Res": 7,
+ "sites": [],
+ "agentTrace": [
+  {
+   "at": "2026-11-28T14:00:00.000Z",
+   "type": "thought",
+   "title": "Interpretando el encargo",
+   "detail": "Tipo de negocio detectado: Planta agroalimentaria. Extrayendo requisitos físicos, logísticos y de personal."
+  },
+  {
+   "at": "2026-11-28T14:00:02.000Z",
+   "type": "tool_call",
+   "title": "Consultando el catálogo de campos de Locatan",
+   "tool": "locatan_list_fields"
+  },
+  {
+   "at": "2026-11-28T14:00:03.000Z",
+   "type": "thought",
+   "title": "Traduciendo requisitos a criterios medibles",
+   "detail": "Cada requisito se asocia a un campo citado de Locatan con su dirección y peso."
+  },
+  {
+   "at": "2026-11-28T14:00:05.000Z",
+   "type": "tool_call",
+   "title": "Leyendo datos de 176 zonas candidatas",
+   "tool": "locatan_fetch",
+   "detail": "8 lotes de 25 puntos"
+  }
+ ],
+ "chat": [],
+ "stats": {
+  "candidates": 176,
+  "excluded": 51,
+  "locatanCalls": 9,
+  "costEurCents": 0
+ }
+}

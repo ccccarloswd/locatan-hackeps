@@ -1,0 +1,84 @@
+{
+  "id": "elderly-residence",
+  "name": "Residencia de mayores",
+  "icon": "residence",
+  "description": "Residencia o centro de día para personas mayores.",
+  "exampleBrief": "Somos una empresa que gestiona residencias de mayores y queremos abrir una nueva de 90 plazas. Buscamos un municipio con población envejecida, servicios cerca (farmacia, supermercado), tranquilo y seguro.",
+  "criteria": [
+    {
+      "id": "flood",
+      "field": "flood_zone",
+      "label": "Zona inundable",
+      "kind": "hard",
+      "op": "not_in",
+      "threshold": [
+        "high",
+        "medium"
+      ],
+      "rationale": "Evacuar a personas dependientes en una inundación es muy complicado."
+    },
+    {
+      "id": "slope",
+      "field": "slope_deg",
+      "label": "Pendiente del terreno",
+      "kind": "hard",
+      "op": "lte",
+      "threshold": 10,
+      "rationale": "Accesibilidad para personas con movilidad reducida."
+    },
+    {
+      "id": "age",
+      "field": "mean_age_years",
+      "label": "Edad media de la población",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.25,
+      "rationale": "Más población mayor = más demanda de plazas."
+    },
+    {
+      "id": "pharmacy",
+      "field": "nearest_pharmacy_distance_m",
+      "label": "Distancia a farmacia",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.2,
+      "rationale": "Suministro diario de medicación."
+    },
+    {
+      "id": "grocery",
+      "field": "nearest_grocery_store_distance_m",
+      "label": "Distancia a supermercado",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Servicios para residentes y familias."
+    },
+    {
+      "id": "crime",
+      "field": "crime_rate_permille",
+      "label": "Criminalidad",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.15,
+      "rationale": "Entorno seguro y tranquilo."
+    },
+    {
+      "id": "income",
+      "field": "gross_income_per_household_eur",
+      "label": "Renta por hogar",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.15,
+      "rationale": "Capacidad de pago de las familias."
+    },
+    {
+      "id": "pois",
+      "field": "poi_count_1km",
+      "label": "Vida de barrio en 1 km",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.15,
+      "rationale": "Entorno con actividad para paseos y visitas."
+    }
+  ]
+}

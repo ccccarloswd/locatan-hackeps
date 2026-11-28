@@ -1,0 +1,97 @@
+{
+  "id": "livestock-farm",
+  "name": "Granja ganadera",
+  "icon": "barn",
+  "description": "Explotación porcina, avícola o de vacuno.",
+  "exampleBrief": "Queremos abrir una granja de porcino de engorde. Tiene que estar lejos de núcleos de población por los olores, en terreno agrícola, con acceso para camiones y sin riesgo de inundación.",
+  "criteria": [
+    {
+      "id": "slope",
+      "field": "slope_deg",
+      "label": "Pendiente del terreno",
+      "kind": "hard",
+      "op": "lte",
+      "threshold": 8,
+      "rationale": "Las naves ganaderas toleran algo de pendiente, pero no mucha."
+    },
+    {
+      "id": "flood",
+      "field": "flood_zone",
+      "label": "Zona inundable",
+      "kind": "hard",
+      "op": "not_in",
+      "threshold": [
+        "high",
+        "medium"
+      ],
+      "rationale": "Riesgo sanitario y de contaminación de purines."
+    },
+    {
+      "id": "landcover",
+      "field": "land_cover_class",
+      "label": "Cobertura del suelo",
+      "kind": "hard",
+      "op": "in",
+      "threshold": [
+        "cropland",
+        "grassland",
+        "shrubland"
+      ],
+      "rationale": "Debe ser suelo agrícola o rústico, no urbano ni forestal denso."
+    },
+    {
+      "id": "density",
+      "field": "population_density_km2",
+      "label": "Densidad de población",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.3,
+      "rationale": "Distancia a viviendas por olores: la normativa exige separación."
+    },
+    {
+      "id": "pois",
+      "field": "poi_count_1km",
+      "label": "Actividad en 1 km",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.15,
+      "rationale": "Menos actividad cercana = menos conflictos vecinales."
+    },
+    {
+      "id": "road",
+      "field": "nearest_major_road_distance_m",
+      "label": "Distancia a vía rápida",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.2,
+      "rationale": "Entrada de pienso y salida de animales en camión."
+    },
+    {
+      "id": "water",
+      "field": "water_distance_m",
+      "label": "Distancia a cursos de agua",
+      "kind": "soft",
+      "direction": "higher_better",
+      "weight": 0.15,
+      "rationale": "Alejarse de ríos reduce el riesgo de contaminación por purines."
+    },
+    {
+      "id": "power",
+      "field": "nearest_hv_line_distance_m",
+      "label": "Distancia a red eléctrica",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Ventilación y climatización necesitan suministro fiable."
+    },
+    {
+      "id": "temp",
+      "field": "temp_avg_c",
+      "label": "Temperatura media",
+      "kind": "soft",
+      "direction": "lower_better",
+      "weight": 0.1,
+      "rationale": "Climas más suaves reducen el estrés térmico de los animales."
+    }
+  ]
+}
