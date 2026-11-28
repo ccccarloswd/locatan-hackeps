@@ -2,6 +2,8 @@
  * DATOS EXTRA PARA EL ESTUDIO EN PDF (solo servidor).
  *  - Cuenca laboral (proximity labor_shed): población en un radio. En línea recta es GRATIS.
  *    (El modo en coche es de pago y el 29/11 Locatan respondía 503: sin motor de rutas.)
+ *  - Enrich (parcela catastral, de pago) no está disponible en España: 403 licence_restricted
+ *    ("Spanish cadastral outlines are internal-only pending redistribution rights review").
  * Cada resultado se guarda en disco: repetir la exportación no vuelve a llamar.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
