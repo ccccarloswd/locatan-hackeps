@@ -79,6 +79,9 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [theme, setTheme] = useState<MapTheme>("dark");
   const [spin, setSpin] = useState(0);
+  const [zoom, setZoom] = useState(8.4);
+  // Pilares y balizas crecen al alejarse para verse siempre (tamaño fijo en pantalla a partir de zoom 10)
+  const markerScale = Math.max(1, 2 ** (10 - zoom));
   const [comarques, setComarques] = useState<GeoJSON.FeatureCollection | null>(null);
   const beaconMesh = useMemo(() => create3DBeaconMesh(6), []);
   const isLight = theme === "light";
@@ -119,7 +122,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
     return [[w, n], [e, n], [e, sLat], [w, sLat]] as [[number, number], [number, number], [number, number], [number, number]];
   }, [heat]);
 
-  const height = (s: Site) => 400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0);
+  const height = (s: Site) => (400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0)) * markerScale;
 
   // Contornos y nombres de comarca (se piden una vez)
   useEffect(() => {
@@ -256,7 +259,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         id: "top-columns",
         data: columns,
         diskResolution: 6,
-        radius: 420,
+        radius: 420 * markerScale,
         extruded: is3D,
         pickable: true,
         elevationScale: is3D ? 1 : 0,
@@ -265,7 +268,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         getFillColor: (s) => (s.id === selectedSiteId ? [14, 165, 233, 255] : s.id === hovered?.cell.id ? [56, 189, 248, 245] : [16, 185, 129, 235]),
         material: { ambient: 0.6, diffuse: 0.7, shininess: 48, specularColor: [255, 255, 255] },
         transitions: { getElevation: 500, getFillColor: 250 },
-        updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id], getElevation: [selectedSiteId] },
+        updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id], getElevation: [selectedSiteId, markerScale] },
         onHover,
         onClick,
       }),
@@ -276,19 +279,19 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         data: is3D ? beacons : [],
         mesh: beaconMesh,
         pickable: true,
-        sizeScale: 320,
-        getPosition: (s) => [s.lng, s.lat, height(s) + 220],
+        sizeScale: 320 * markerScale,
+        getPosition: (s) => [s.lng, s.lat, height(s) + 220 * markerScale],
         getColor: (s) => (s.id === selectedSiteId ? [2, 132, 199, 255] : [245, 158, 11, 255]),
         getOrientation: (s) => [0, (spin + (s.rank ?? 1) * 45) % 360, 0],
         getScale: (s) => (s.id === selectedSiteId ? [1.3, 1.3, 1.3] : [1, 1, 1]),
         material: { ambient: 0.55, diffuse: 0.85, shininess: 64, specularColor: [255, 255, 255] },
-        updateTriggers: { getOrientation: [spin], getColor: [selectedSiteId], getScale: [selectedSiteId], getPosition: [selectedSiteId] },
+        updateTriggers: { getOrientation: [spin], getColor: [selectedSiteId], getScale: [selectedSiteId], getPosition: [selectedSiteId, markerScale] },
         onHover,
         onClick,
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [visibleCells, cells, columns, beacons, beaconMesh, is3D, isLight, selectedSiteId, hovered?.cell.id, spin, onHover, onClick, heat],
+    [visibleCells, cells, columns, beacons, beaconMesh, is3D, isLight, selectedSiteId, hovered?.cell.id, spin, onHover, onClick, heat, markerScale],
   );
 
   const panelCls = isLight ? "border border-slate-200/80 bg-white/90 text-slate-700" : "border border-white/10 bg-slate-900/85 text-slate-200";
@@ -303,6 +306,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         mapStyle={BASEMAPS[theme]}
         style={{ width: "100%", height: "100%" }}
         maxPitch={75}
+        onZoomEnd={(e) => setZoom(e.viewState.zoom)}
         onLoad={(e) => {
           const map = e.target;
           styleLabels(map, theme === "light");
