@@ -270,7 +270,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         elevationScale: is3D ? 1 : 0,
         getPosition: (s) => [s.lng, s.lat],
         getElevation: height,
-        getFillColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...pillarRgb(s.rank), s.id === hovered?.cell.id ? 255 : 235] as RGBA),
+        getFillColor: (s) => [...pillarRgb(s.rank), s.id === hovered?.cell.id || s.id === selectedSiteId ? 255 : 235] as RGBA, // el seleccionado mantiene su color (oro, plata, bronce...)
         material: { ambient: 0.6, diffuse: 0.7, shininess: 48, specularColor: [255, 255, 255] },
         transitions: { getElevation: 500, getFillColor: 250 },
         updateTriggers: { getFillColor: [selectedSiteId, hovered?.cell.id, isLight], getElevation: [selectedSiteId, markerScale] },
@@ -305,7 +305,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         pickable: true,
         sizeScale: 320 * markerScale,
         getPosition: (s) => [s.lng, s.lat, height(s) + 220 * markerScale],
-        getColor: (s) => (s.id === selectedSiteId ? [248, 250, 252, 255] : [...pillarRgb(s.rank), 255] as RGBA),
+        getColor: (s) => [...pillarRgb(s.rank), 255] as RGBA,
         getOrientation: (s) => [0, (spin + (s.rank ?? 1) * 45) % 360, 0],
         getScale: (s) => { const k = rankSize(s.rank) * (s.id === selectedSiteId ? 1.2 : 1); return [k, k, k]; },
         material: { ambient: 0.55, diffuse: 0.85, shininess: 64, specularColor: [255, 255, 255] },
@@ -330,7 +330,8 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         mapStyle={BASEMAPS[theme]}
         style={{ width: "100%", height: "100%" }}
         maxPitch={75}
-        onZoomEnd={(e) => setZoom(e.viewState.zoom)}
+        // Reescalado DURANTE la animación (pasos de 0,05 para no repintar en cada fotograma sin cambios)
+        onZoom={(e) => setZoom(Math.round(e.viewState.zoom * 20) / 20)}
         onLoad={(e) => {
           const map = e.target;
           styleLabels(map, theme === "light");

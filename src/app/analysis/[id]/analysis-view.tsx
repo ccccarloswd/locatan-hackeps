@@ -105,7 +105,7 @@ export function AnalysisView({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => setComparing(true)}
-            className="absolute left-1/2 top-3 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg transition hover:bg-slate-200"
+            className="absolute left-1/2 top-16 z-10 inline-flex xl:top-3 -translate-x-1/2 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg transition hover:bg-slate-200"
           >
             <Columns3 className="h-4 w-4" /> Comparar zonas
           </button>
