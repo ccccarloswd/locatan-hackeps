@@ -92,9 +92,9 @@ describe("validateInterpretation — errores que la IA debe corregir", () => {
     return r.ok ? [] : r.errors;
   };
 
-  it("campo inventado", () => {
+  it("restricción con un campo inventado", () => {
     const ai = base();
-    ai.metrics.push(metric("vineyards_nearby_count"));
+    ai.constraints.push({ field: "vineyards_nearby_count", label: "x", op: "gt", threshold: 1, severity: "exclude", rationale: "" });
     expect(errorsOf(ai).join()).toMatch(/vineyards_nearby_count.*no existe/);
   });
 
@@ -106,11 +106,6 @@ describe("validateInterpretation — errores que la IA debe corregir", () => {
     expect(errs[0]).toMatch(/Lleidanet/);
   });
 
-  it("categoría usada como métrica", () => {
-    const ai = base();
-    ai.metrics.push(metric("land_cover_class"));
-    expect(errorsOf(ai).join()).toMatch(/no es numérico/);
-  });
 
   it("operador numérico sobre una categoría y viceversa", () => {
     const ai = base();
@@ -128,10 +123,38 @@ describe("validateInterpretation — errores que la IA debe corregir", () => {
     expect(errorsOf(ai).join()).toMatch(/vineyard.*Valores válidos: cropland, built_up/);
   });
 
-  it("muy pocas métricas (menos de 12)", () => {
+  it("muy pocas métricas (menos de 8)", () => {
     const ai = base();
-    ai.metrics = ai.metrics.slice(0, 11);
-    expect(errorsOf(ai).join()).toMatch(/al menos 12/);
+    ai.metrics = ai.metrics.slice(0, 7);
+    expect(errorsOf(ai).join()).toMatch(/al menos 8/);
+  });
+});
+
+describe("validateInterpretation — tolerancia a fallos típicos de la IA", () => {
+  const validate = (ai: AiInterpretation) => {
+    const r = validateInterpretation(ai, ctx);
+    if (!r.ok) throw new Error(r.errors.join());
+    return r;
+  };
+
+  it("errata en el nombre del campo: se corrige sola (caso real: wildlife_ por wildfire_)", () => {
+    const ai = base();
+    ai.metrics.push(metric("nearest_shoool_distance_m"));
+    const r = validate(ai);
+    expect(r.notes.join()).toMatch(/Errata corregida: "nearest_shoool_distance_m" → "nearest_school_distance_m"/);
+  });
+
+  it("métrica inventada sin parecido: se quita con nota (no rompe el análisis)", () => {
+    const ai = base();
+    ai.metrics.push(metric("vineyards_nearby_count"));
+    const r = validate(ai);
+    expect(r.notes.join()).toMatch(/Métrica quitada: "vineyards_nearby_count" no existe/);
+  });
+
+  it("categoría usada como métrica: se quita con nota", () => {
+    const ai = base();
+    ai.metrics.push(metric("land_cover_class"));
+    expect(validate(ai).notes.join()).toMatch(/no es numérico/);
   });
 });
 

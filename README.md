@@ -155,7 +155,8 @@ Mastra (agente) · Gemini (modelo) · Auth0 (login, al final) · Tiger Data (Pos
 ### Pendientes apuntados
 - [ ] Plantilla `rural-tourism`: usa `tree_cover_pct`, que no tiene datos en Cataluña → cambiar por `ndvi_current` (vegetación).
 - [ ] Revisar que todas las plantillas solo usen campos de `src/lib/locatan/fields.ts` (los precalculados).
-- [ ] Velocidad del agente intérprete: con `gemini-3.8-flash` tarda ~50 s (Lite ~10 s pero peor criterio). Probar a bajar el nivel de razonamiento o decidir el modelo final (`src/agent/model.ts`).
+- [ ] Modelo del agente: ahora `gemini-flash-lite-latest`. `gemini-3.8-flash` razona mejor pero tarda ~50-200 s y su plan gratuito solo da **20 peticiones/día** (se agotó el 28/11). Para la demo: valorar activar facturación en Google AI Studio o reutilizar interpretaciones guardadas.
+- [ ] **Suelo industrial:** una nave de 15.000 m² salió en 1.ª posición en Barcelona ciudad, donde no hay suelo disponible. Locatan no tiene "suelo industrial disponible" → añadir un requisito/aviso (p. ej. excluir `land_cover_class = built_up` con densidad de población muy alta) o que la IA lo tenga en cuenta para naves grandes.
 
 ### Punto de unión
 La interfaz carga un mock (`data/sample/mocks/analysis.agrifood.json`). Cuando `/api/analysis` esté listo, se cambia la carga por la llamada: **mismo tipo `Analysis`**, la interfaz no se toca.

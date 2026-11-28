@@ -4,7 +4,7 @@
  *   const r = await interpretProposal("Queremos abrir una bodega...", { zones, comarques })
  *
  * 1. Llama a la IA con las instrucciones (reglas, criterios, plantillas, catálogo, comarcas).
- * 2. Valida la respuesta. Si hay errores, se los devuelve a la IA UNA vez para que corrija.
+ * 2. Valida la respuesta. Si hay errores, se los devuelve a la IA para que corrija (hasta 2 veces).
  * 3. Si la IA no responde o sigue fallando: error (sin plan B).
  */
 import { Agent } from "@mastra/core/agent";
@@ -55,18 +55,23 @@ export async function interpretProposal(
     }
   };
 
-  const first = await ask(`PROPUESTA DEL CLIENTE:\n${brief}`);
-  const v1 = validateInterpretation(first, ctx);
-  if (v1.ok) return { interpretation: v1.interpretation, notes: v1.notes, attempts: 1, firstAttemptErrors: [], ms: Date.now() - t0 };
-
-  const retryMessage = [
-    `PROPUESTA DEL CLIENTE:\n${brief}`,
-    `Tu respuesta anterior fue:\n${JSON.stringify(first)}`,
-    `Tiene estos ERRORES. Corrígelos y devuelve la respuesta completa:\n${v1.errors.map((e) => `- ${e}`).join("\n")}`,
-  ].join("\n\n");
-  const second = await ask(retryMessage);
-  const v2 = validateInterpretation(second, ctx);
-  if (v2.ok) return { interpretation: v2.interpretation, notes: v2.notes, attempts: 2, firstAttemptErrors: v1.errors, ms: Date.now() - t0 };
-
-  throw new InterpreterError("La IA no ha conseguido una interpretación válida tras corregir una vez", v2.errors);
+  let message = `PROPUESTA DEL CLIENTE:\n${brief}`;
+  let firstErrors: string[] = [];
+  let lastErrors: string[] = [];
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const answer = await ask(message);
+    const v = validateInterpretation(answer, ctx);
+    if (v.ok) return { interpretation: v.interpretation, notes: v.notes, attempts: attempt, firstAttemptErrors: firstErrors, ms: Date.now() - t0 };
+    if (attempt === 1) firstErrors = v.errors;
+    lastErrors = v.errors;
+    message = [
+      `PROPUESTA DEL CLIENTE:\n${brief}`,
+      `Tu respuesta anterior fue:\n${JSON.stringify(answer)}`,
+      `Tiene estos ERRORES. Corrígelos y devuelve la respuesta completa:\n${v.errors.map((e) => `- ${e}`).join("\n")}`,
+    ].join("\n\n");
+  }
+  throw new InterpreterError(`La IA no ha conseguido una interpretación válida en ${MAX_ATTEMPTS} intentos`, lastErrors);
 }
+
+/** 1 respuesta + hasta 2 correcciones (Lite tarda ~5 s por intento). */
+export const MAX_ATTEMPTS = 3;

@@ -20,7 +20,7 @@ import { computeDistribution, getFieldInfos, type Distribution } from "./catalog
 import { CONTEXT_ONLY, FIXED_DIRECTION } from "./field-policy";
 import type { AiInterpretation } from "./interpreter-schema";
 
-export const MIN_METRICS = 12;
+export const MIN_METRICS = 8; // las instrucciones piden 15-35; por debajo de 8 se pide a la IA que corrija
 export const MAX_METRICS = 40;
 /** Una métrica con dato en menos de esta proporción de zonas no sirve para comparar. */
 export const MIN_COVERAGE = 0.2;
@@ -77,10 +77,17 @@ export function validateInterpretation(ai: AiInterpretation, ctx: ValidationCont
   // --- Métricas ---
   const metrics: Criterion[] = [];
   const seen = new Set<string>();
-  for (const m of ai.metrics) {
+  for (const raw of ai.metrics) {
+    // Campo con errata (p. ej. "wildlife_" por "wildfire_"): se corrige si hay uno muy parecido; si no, se quita
+    let m = raw;
     if (!known.has(m.field)) {
-      errors.push(`La métrica "${m.field}" no existe en el catálogo. Usa solo claves exactas del catálogo.`);
-      continue;
+      const fix = closestField(m.field, known);
+      if (!fix) {
+        notes.push(`Métrica quitada: "${m.field}" no existe en el catálogo.`);
+        continue;
+      }
+      notes.push(`Errata corregida: "${m.field}" → "${fix}".`);
+      m = { ...m, field: fix };
     }
     if (seen.has(m.field)) {
       notes.push(`Métrica repetida ignorada: ${m.field}`);
@@ -88,7 +95,7 @@ export function validateInterpretation(ai: AiInterpretation, ctx: ValidationCont
     }
     const d = dist(m.field);
     if (infos.get(m.field)!.type !== "number" || d?.kind === "category") {
-      errors.push(`"${m.field}" no es numérico y no se puede usar como métrica: úsalo como restricción (in / not_in).`);
+      notes.push(`Métrica quitada: "${m.field}" no es numérico (solo puede usarse como restricción).`);
       continue;
     }
     if (!d || d.coverage < MIN_COVERAGE) {
@@ -123,10 +130,16 @@ export function validateInterpretation(ai: AiInterpretation, ctx: ValidationCont
 
   // --- Restricciones ---
   const constraints: Criterion[] = [];
-  for (const [i, c] of ai.constraints.entries()) {
+  for (const [i, rawC] of ai.constraints.entries()) {
+    let c = rawC;
     if (!known.has(c.field)) {
-      errors.push(`La restricción sobre "${c.field}" usa un campo que no existe en el catálogo.`);
-      continue;
+      const fix = closestField(c.field, known);
+      if (!fix) {
+        errors.push(`La restricción sobre "${c.field}" usa un campo que no existe en el catálogo.`);
+        continue;
+      }
+      notes.push(`Errata corregida: "${c.field}" → "${fix}".`);
+      c = { ...c, field: fix };
     }
     const isCategory = infos.get(c.field)!.type !== "number";
     let threshold = c.threshold;
@@ -169,4 +182,32 @@ export function validateInterpretation(ai: AiInterpretation, ctx: ValidationCont
     criteria: [...constraints, ...metrics],
   };
   return { ok: true, interpretation, notes };
+}
+
+/** Distancia de edición (Levenshtein) entre dos textos. */
+function editDistance(a: string, b: string): number {
+  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
+/** Campo del catálogo más parecido a uno con errata (máx. 3 letras de diferencia y sin empates). */
+export function closestField(field: string, known: Set<string>): string | null {
+  let best: string | null = null;
+  let bestD = Infinity;
+  let tie = false;
+  for (const k of known) {
+    const d = editDistance(field, k);
+    if (d < bestD) [best, bestD, tie] = [k, d, false];
+    else if (d === bestD) tie = true;
+  }
+  return bestD <= 3 && !tie ? best : null;
 }
