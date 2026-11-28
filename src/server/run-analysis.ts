@@ -18,13 +18,14 @@ import path from "node:path";
 import { listComarques } from "../agent/catalog-context";
 import { EXPLAIN_TOP, explainSites } from "../agent/explainer";
 import { interpretProposal, InterpreterError } from "../agent/interpreter";
+import { estimateSavings } from "../agent/savings";
 import { AGENT_MODEL } from "../agent/model";
 import type { AgentStep, Analysis, Interpretation, MapCell, Site } from "../domain/criteria/types";
 import { pickSpreadTop } from "../domain/scoring/diversify";
 import { scoreSites } from "../domain/scoring/score";
 import { getCatalonia } from "../lib/locatan/dataset";
 
-export const TOP_N = 20;
+export const TOP_N = 30; // 30 para poder calcular el estándar del ahorro (puestos 5-30)
 /** Distancia mínima entre los sitios del top (km). */
 export const MIN_SPREAD_KM = 10;
 const DIR = path.join(process.cwd(), ".cache", "analyses");
@@ -129,6 +130,19 @@ export async function runAnalysis(id: string): Promise<Analysis> {
       } catch (e) {
         a.notes = [...(a.notes ?? []), "No se pudieron generar las explicaciones; el ranking y los datos son correctos."];
         trace("message", "No se pudieron redactar las explicaciones", { detail: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    // 6. Ahorro estimado del top 3 frente al estándar (si la IA falla, simplemente no aparece)
+    if (a.sites.length >= 10) {
+      trace("thought", "Estimando el ahorro del top 3 frente a la decisión media (puestos 5-30)");
+      try {
+        const sv = await estimateSavings(a.brief, r.interpretation, a.sites);
+        a.savings = sv.savings;
+        trace("message", sv.savings.sites.length ? `Ahorro estimado: ${sv.savings.sites.map((x) => `${x.rank}.º ${x.totalPct} %`).join(" · ")}` : "Sin ahorro relevante frente al estándar", {
+          detail: `${sv.savings.metrics.length} métricas con impacto económico · ${sv.cached ? "reutilizado" : `${(sv.ms / 1000).toFixed(1)} s`}`,
+        });
+      } catch (e) {
+        trace("message", "No se pudo estimar el ahorro", { detail: e instanceof Error ? e.message : String(e) });
       }
     }
     a.status = "done";

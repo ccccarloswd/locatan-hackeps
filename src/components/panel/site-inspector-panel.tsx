@@ -6,8 +6,8 @@
  *  - Con selección: nota, explicación de la IA, puntos fuertes/riesgos, nota por criterio, avisos y todos los datos con su fuente.
  */
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, ArrowLeft, Award, CheckCircle2, Database, Search, Sparkles, XCircle } from "lucide-react";
-import type { Analysis, Criterion, FieldValue, Site } from "@/domain/criteria/types";
+import { AlertTriangle, ArrowLeft, Award, CheckCircle2, Database, PiggyBank, Search, Sparkles, XCircle } from "lucide-react";
+import type { Analysis, Criterion, FieldValue, Savings, Site } from "@/domain/criteria/types";
 import { groupLabel } from "@/domain/criteria/groups";
 import { formatValue } from "@/agent/explainer-context";
 import { pillarRgb, rgbCss } from "@/components/map/colors";
@@ -25,6 +25,36 @@ const IMPORTANCE_DOT: Record<string, string> = { critical: "bg-emerald-500", hig
 
 // Nota por criterio = magnitud -> un solo tono (azul de la rampa); el texto va en tinta neutra
 const SCORE_BAR = "bg-[#3987e5]";
+
+const pct = (n: number) => `${n.toLocaleString("es-ES", { maximumFractionDigits: 1 })} %`;
+
+/** Ahorro estimado de un sitio del top 3 frente al estándar (puestos 5-30), con su desglose. */
+function SavingsDetail({ savings, siteId }: { savings: Savings; siteId: string }) {
+  const sv = savings.sites.find((x) => x.siteId === siteId);
+  if (!sv) return null;
+  const why = new Map(savings.metrics.map((m) => [m.field, m]));
+  return (
+    <section className="rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/5 p-3">
+      <p className="flex items-center gap-1.5 text-sm font-semibold text-[#f0d77a]">
+        <PiggyBank className="h-4 w-4" /> Ahorro anual estimado: {pct(sv.totalPct)} del coste operativo
+      </p>
+      <p className="mt-1 text-[11px] text-slate-400">Frente a la decisión media (puestos {savings.baselineFrom}-{savings.baselineTo} del ranking). Estimación orientativa.</p>
+      <ul className="mt-2 space-y-1.5">
+        {sv.byMetric.map((b) => (
+          <li key={b.field} className="text-xs">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-200">{b.label}</span>
+              <span className={b.savingPct >= 0 ? "font-semibold text-slate-100" : "text-slate-400"}>{b.savingPct > 0 ? "+" : ""}{pct(b.savingPct)}</span>
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {why.get(b.field)?.costSharePct}% del coste · {b.improvementPct >= 0 ? "mejor" : "peor"} que el estándar en un {pct(Math.abs(b.improvementPct))} · {why.get(b.field)?.rationale}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function valueText(fv: FieldValue | undefined): string {
   if (!fv) return "—";
@@ -160,6 +190,10 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
                       </div>
                       <div className="text-right text-sm font-bold text-emerald-400">{s.score.toFixed(1)}</div>
                     </div>
+                    {(() => {
+                      const sv = analysis.savings?.sites.find((x) => x.siteId === s.id);
+                      return sv ? <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-[#f0d77a]"><PiggyBank className="h-3.5 w-3.5" /> {pct(sv.totalPct)} de ahorro anual estimado</p> : null;
+                    })()}
                     {s.explanation && <p className="mt-1.5 line-clamp-2 text-xs text-slate-300">{s.explanation.headline}</p>}
                     {(s.warnings?.length ?? 0) > 0 && (
                       <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-400"><AlertTriangle className="h-3 w-3" /> {s.warnings!.length} aviso{s.warnings!.length > 1 ? "s" : ""}</p>
@@ -171,6 +205,8 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
           </>
         ) : (
           <>
+            {analysis.savings && <SavingsDetail savings={analysis.savings} siteId={site.id} />}
+
             {/* Explicación de la IA */}
             {site.explanation && (
               <section className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3">

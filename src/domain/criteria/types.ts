@@ -172,6 +172,37 @@ export const MapCell = z.object({
 });
 export type MapCell = z.infer<typeof MapCell>;
 
+/* ---------- Ahorro estimado del top 3 frente al "estándar" (puestos 5-30) ---------- */
+
+export const SavingsMetric = z.object({
+  field: z.string(),
+  label: z.string(),
+  direction: z.enum(["higher_better", "lower_better"]),
+  costSharePct: z.number(), // % del coste operativo anual que depende de esta métrica (lo decide la IA)
+  rationale: z.string(),
+  baseline: z.number(), // media de la métrica en el estándar
+  unit: z.string().nullable(),
+});
+export type SavingsMetric = z.infer<typeof SavingsMetric>;
+
+export const SiteSavings = z.object({
+  siteId: z.string(),
+  rank: z.number(),
+  totalPct: z.number(), // ahorro anual estimado sobre el coste operativo (%)
+  byMetric: z.array(z.object({ field: z.string(), label: z.string(), value: z.number(), improvementPct: z.number(), savingPct: z.number() })),
+});
+export type SiteSavings = z.infer<typeof SiteSavings>;
+
+export const Savings = z.object({
+  baselineFrom: z.number(),
+  baselineTo: z.number(),
+  baselineCount: z.number(),
+  metrics: z.array(SavingsMetric),
+  sites: z.array(SiteSavings), // solo los del top 3 con ahorro >= minPct
+  minPct: z.number(),
+});
+export type Savings = z.infer<typeof Savings>;
+
 export const Analysis = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -183,6 +214,7 @@ export const Analysis = z.object({
   mapCells: z.array(MapCell).optional(), // en la API: TODAS las zonas, versión ligera, para el mapa de calor
   error: z.string().optional(), // mensaje si status = "error"
   notes: z.array(z.string()).optional(), // arreglos e información del validador
+  savings: Savings.optional(), // ahorro estimado del top 3 (no aparece si la IA falla)
   agentTrace: z.array(AgentStep),
   chat: z.array(ChatMessage),
   stats: z.object({
