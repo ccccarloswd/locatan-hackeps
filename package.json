@@ -23,6 +23,7 @@
     "@ai-sdk/google": "^4.0.128",
     "@auth0/nextjs-auth0": "^4.33.0",
     "@base-ui/react": "^1.9.0",
+    "@deck.gl/aggregation-layers": "^9.4.2",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/geo-layers": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",

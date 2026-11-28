@@ -2,7 +2,8 @@
 
 /**
  * MAPA DEL ANÁLISIS (idea visual de Miquel, adaptada al contrato `Analysis`):
- *  - Mapa de calor: TODAS las zonas (analysis.mapCells) como hexágonos H3, color rojo → ámbar → verde por percentil.
+ *  - Mapa de calor: gradiente continuo interpolado (media ponderada de las zonas vecinas) de rojo a verde
+ *    según el percentil de TODAS las zonas válidas (analysis.mapCells). Las descartadas no se pintan.
  *  - Relieve: columnas 3D en el top 10 (altura = puntuación) y balizas giratorias en el top 5 + seleccionado.
  *  - Etiquetas flotantes del top 3, vista 3/4 ↔ 2D, tema oscuro/claro, filtros y tooltip.
  */
@@ -11,13 +12,13 @@ import Map, { Marker, NavigationControl, ScaleControl, useControl, type MapRef }
 import "maplibre-gl/dist/maplibre-gl.css";
 import { setWorkerUrl } from "maplibre-gl";
 import { MapboxOverlay, type MapboxOverlayProps } from "@deck.gl/mapbox";
-import { H3HexagonLayer } from "@deck.gl/geo-layers";
-import { ColumnLayer } from "@deck.gl/layers";
+import { BitmapLayer, ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
 import { SimpleMeshLayer } from "@deck.gl/mesh-layers";
 import type { PickingInfo } from "@deck.gl/core";
 import { Box, Compass, Filter, Moon, RotateCcw, Sun } from "lucide-react";
 import type { Analysis, MapCell, Site } from "@/domain/criteria/types";
 import { create3DBeaconMesh } from "../pin-mesh";
+import { buildHeatRaster } from "../heat-raster";
 
 // Turbopack no sirve el worker de MapLibre: lo servimos desde /public (lo copia `npm install`, ver postinstall)
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
@@ -25,6 +26,7 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 type FilterMode = "all" | "viable" | "top10";
 type MapTheme = "dark" | "light";
 type RGBA = [number, number, number, number];
+
 
 export interface HexAnalysisMapProps {
   analysis: Analysis;
@@ -101,6 +103,9 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
     return list;
   }, [topSites, selected]);
 
+  // Gradiente continuo (se recalcula solo si cambian las zonas visibles)
+  const heat = useMemo(() => buildHeatRaster(visibleCells), [visibleCells]);
+
   const height = (s: Site) => 400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0);
 
   // Giro suave de las balizas
@@ -163,27 +168,43 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
 
   const layers = useMemo(
     () => [
-      // 1. Mapa de calor: todas las zonas
-      new H3HexagonLayer<MapCell>({
-        id: "heatmap",
+      // 1. Mapa de calor: imagen continua interpolada (ver heat-raster.ts), sin cuadrícula
+      ...(heat
+        ? [
+            new BitmapLayer({
+              id: "heat-gradient",
+              image: heat.canvas,
+              bounds: heat.bounds,
+              opacity: isLight ? 0.5 : 0.6,
+              textureParameters: { minFilter: "linear", magFilter: "linear" },
+            }),
+          ]
+        : []),
+
+      // 1b. Capa invisible para el tooltip y el clic en cualquier zona
+      new ScatterplotLayer<MapCell>({
+        id: "pick-zones",
         data: visibleCells,
+        getPosition: (c) => [c.lng, c.lat],
+        radiusUnits: "meters",
+        getRadius: 1300,
+        getFillColor: [0, 0, 0, 0],
         pickable: true,
-        extruded: false,
-        filled: true,
-        stroked: true,
-        coverage: 0.94,
-        getHexagon: (c) => c.id,
-        getFillColor: (c) =>
-          c.id === selectedSiteId
-            ? [14, 165, 233, 220]
-            : c.excluded || c.percentile === null
-              ? (isLight ? [100, 116, 139, 40] : [100, 116, 139, 55])
-              : percentileColor(c.percentile, isLight ? 150 : 175),
-        getLineColor: (c) => (c.id === selectedSiteId ? [255, 255, 255, 255] : isLight ? [15, 23, 42, 30] : [255, 255, 255, 25]),
-        lineWidthMinPixels: 0.5,
         onHover,
         onClick,
-        updateTriggers: { getFillColor: [selectedSiteId, isLight], getLineColor: [selectedSiteId, isLight] },
+      }),
+
+      // 1c. Anillo sobre la zona seleccionada
+      new ScatterplotLayer<MapCell>({
+        id: "selected-ring",
+        data: cells.filter((c) => c.id === selectedSiteId),
+        getPosition: (c) => [c.lng, c.lat],
+        radiusUnits: "meters",
+        getRadius: 1500,
+        filled: false,
+        stroked: true,
+        getLineColor: [255, 255, 255, 230],
+        lineWidthMinPixels: 2,
       }),
 
       // 2. Columnas 3D del top 10 (altura = puntuación)
@@ -223,7 +244,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [visibleCells, columns, beacons, beaconMesh, is3D, isLight, selectedSiteId, hovered?.cell.id, spin, onHover, onClick],
+    [visibleCells, cells, columns, beacons, beaconMesh, is3D, isLight, selectedSiteId, hovered?.cell.id, spin, onHover, onClick, heat],
   );
 
   const panelCls = isLight ? "border border-slate-200/80 bg-white/90 text-slate-700" : "border border-white/10 bg-slate-900/85 text-slate-200";
