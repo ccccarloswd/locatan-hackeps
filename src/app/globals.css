@@ -128,3 +128,27 @@
     @apply font-sans;
   }
 }
+/* ---------- Animaciones de la portada ---------- */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: blur(0px); }
+}
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(60px, 40px) scale(1.12); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-70px, -30px) scale(0.92); }
+}
+@keyframes text-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+.reveal { animation: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
+.drift-a { animation: drift-a 18s ease-in-out infinite; }
+.drift-b { animation: drift-b 22s ease-in-out infinite; }
+.text-flow { background-size: 200% auto; animation: text-flow 6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .drift-a, .drift-b, .text-flow { animation: none; }
+}

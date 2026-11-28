@@ -2,7 +2,7 @@
 
 /** PORTADA: el cliente escribe su proyecto -> se lanza el análisis -> /analysis/[id] (mapa de calor). */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowRight, Loader2, MapPinned, Search } from "lucide-react";
 import { TEMPLATES } from "@/domain/criteria/templates";
 
@@ -31,12 +31,12 @@ export default function Home() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0b0b0f] text-slate-100">
       {/* Halos de color (paleta: azul del mapa + oro del 1.º) */}
-      <div className="pointer-events-none absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-[#3987e5]/35 blur-[140px]" />
-      <div className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[420px] rounded-full bg-[#D4AF37]/20 blur-[140px]" />
-      <div className="pointer-events-none absolute -bottom-40 -right-20 h-[460px] w-[620px] rounded-full bg-[#6da7ec]/25 blur-[150px]" />
+      <div className="pointer-events-none drift-a absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-[#3987e5]/35 blur-[140px]" />
+      <div className="pointer-events-none drift-b absolute -top-32 left-1/2 h-[420px] w-[420px] rounded-full bg-[#D4AF37]/20 blur-[140px]" />
+      <div className="pointer-events-none drift-a absolute -bottom-40 -right-20 h-[460px] w-[620px] rounded-full bg-[#6da7ec]/25 blur-[150px]" />
 
       {/* Barra superior */}
-      <header className="relative z-10 flex items-center justify-between px-8 py-6 lg:px-14">
+      <header style={{ "--d": "0ms" } as CSSProperties} className="reveal relative z-10 flex items-center justify-between px-8 py-6 lg:px-14">
         <div className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.25em]">
           <MapPinned className="h-5 w-5 text-[#6da7ec]" /> EMPLAZA
         </div>
@@ -58,12 +58,12 @@ export default function Home() {
 
       {/* Hero */}
       <section className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pt-20 text-center lg:pt-28">
-        <h1 className="text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+        <h1 style={{ "--d": "150ms" } as CSSProperties} className="reveal text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
           Dónde implantar tu negocio,
           <br />
-          <span className="bg-gradient-to-r from-[#86b6ef] via-[#cde2fb] to-[#D4AF37] bg-clip-text text-transparent">decidido con datos</span>
+          <span className="text-flow bg-gradient-to-r from-[#86b6ef] via-[#D4AF37] to-[#86b6ef] bg-clip-text text-transparent">decidido con datos</span>
         </h1>
-        <p className="mt-6 max-w-2xl text-lg text-slate-400">
+        <p style={{ "--d": "300ms" } as CSSProperties} className="reveal mt-6 max-w-2xl text-lg text-slate-400">
           Describe tu negocio y te decimos dónde implantarlo, o dinos dónde estás y te decimos qué negocio montar. Una IA interpreta tu petición y compara más de 6.000 zonas de Cataluña con 86 datos oficiales cada una. Cada cifra, con su fuente.
         </p>
 
@@ -73,7 +73,8 @@ export default function Home() {
             e.preventDefault();
             start();
           }}
-          className="mt-12 flex w-full max-w-4xl items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-7 pr-2.5 backdrop-blur-md transition focus-within:border-[#6da7ec]/60"
+          style={{ "--d": "450ms" } as CSSProperties}
+          className="reveal mt-12 flex w-full max-w-4xl items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-7 pr-2.5 backdrop-blur-md transition duration-500 hover:border-white/20 focus-within:border-[#6da7ec]/60 focus-within:shadow-[0_0_60px_-10px_rgba(57,135,229,0.55)]"
         >
           <Search className="h-5 w-5 shrink-0 text-slate-400" />
           <input
@@ -87,19 +88,19 @@ export default function Home() {
             type="submit"
             disabled={!ready}
             aria-label="Buscar emplazamientos"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 transition hover:scale-105 disabled:opacity-40"
+            className="group flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-slate-950 transition duration-300 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,255,255,0.35)] active:scale-95 disabled:opacity-40"
           >
-            {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
+            {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" />}
           </button>
         </form>
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
         {/* Ejemplos */}
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div style={{ "--d": "600ms" } as CSSProperties} className="reveal mt-6 flex flex-wrap justify-center gap-2">
           <button
             type="button"
             onClick={() => setBrief("Tengo un terreno en Tàrrega, ¿qué negocios me convendría montar allí?")}
-            className="rounded-full border border-[#D4AF37]/40 px-3.5 py-1.5 text-xs text-[#f0d77a] transition hover:border-[#D4AF37] hover:text-white"
+            className="rounded-full border border-[#D4AF37]/40 px-3.5 py-1.5 text-xs text-[#f0d77a] transition duration-300 hover:-translate-y-0.5 hover:border-[#D4AF37] hover:text-white"
           >
             Tengo un terreno en Tàrrega, ¿qué monto?
           </button>
@@ -108,7 +109,7 @@ export default function Home() {
               key={t.id}
               type="button"
               onClick={() => setBrief(t.exampleBrief)}
-              className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-slate-400 transition hover:border-[#6da7ec]/60 hover:text-white"
+              className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-slate-400 transition duration-300 hover:-translate-y-0.5 hover:border-[#6da7ec]/60 hover:text-white"
             >
               {t.name}
             </button>
