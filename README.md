@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Locatan HackEPS — Buscador de emplazamientos
 
-## Getting Started
+Describe tu proyecto (planta solar, nave logística, centro de datos…) y obtén los mejores
+emplazamientos de Cataluña, puntuados, explicados y con cada dato citado a su fuente (Locatan).
 
-First, run the development server:
+## Arrancar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # rellena las claves
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Estructura
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+src/
+  app/                          rutas (Next.js App Router)
+    new/                        F1 encargo + plantillas
+    analysis/[id]/              F1-F3 mapa, ranking, criterios, chat (F6)
+    analysis/[id]/compare/      F4 comparador
+    analysis/[id]/report/       F5 dossier
+    municipality/[id]/          F7 modo inverso (ayuntamientos)
+    api/analysis/               endpoint que lanza el análisis
+    api/agent/                  endpoint del agente / chat
+  lib/locatan/                  cliente tipado de la API de Locatan + caché
+  domain/
+    criteria/                   esquema Criterion/Analysis (Zod)
+    criteria/templates/         plantillas por sector (JSON)
+    screening/                  fase 1 municipios, fase 2 cuadrícula H3, filtros
+    scoring/                    normalización y puntuación (funciones puras)
+  agent/                        Mastra: encargo→criterios, explicador, chat
+  agent/tools/                  herramientas propias del agente
+  report/                       generación del PDF
+  db/                           esquema y conexión Postgres
+  components/
+    map/                        MapLibre + deck.gl (vista 3/4)
+    map/layers/                 ScoreHexLayer, SiteModelsLayer, InfraArcsLayer
+    analysis/  compare/  chat/  charts/  ui/ (shadcn)
+public/models/                  modelos glTF de los marcadores 3D
+docs/                           documentación (catálogo de campos de Locatan)
+scripts/                        scripts sueltos (pruebas de la API, generación de tipos)
+tests/                          tests (vitest)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Flujo de trabajo
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `main` siempre funciona. Cada tarea en una rama `feat/...` o `fix/...` y PR a `main`.
+- PRs pequeños y frecuentes; el otro revisa rápido (o merge directo si es urgente).
+- Nunca subir `.env.local` ni claves.
