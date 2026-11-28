@@ -31,12 +31,12 @@ export default function Home() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0b0b0f] text-slate-100">
+    <main className="relative min-h-[170vh] overflow-hidden bg-[#0b0b0f] text-slate-100">
       {/* Globo girando de fondo (mismo mapa base que el mapa de calor) */}
-      <div className="pointer-events-none absolute inset-x-0 top-[22%] h-[100vh] opacity-90">
-        <Globe zoom={2.3} lat={20} nightLights />
+      <div className="pointer-events-none absolute inset-x-0 top-[48vh] h-[120vh]">
+        <Globe zoom={2.2} lat={22} nightLights />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,#0b0b0f_18%,rgba(11,11,15,0.6)_45%,rgba(11,11,15,0.15)_80%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,#0b0b0f_22%,rgba(11,11,15,0.45)_36%,rgba(11,11,15,0.05)_52%,rgba(11,11,15,0.05)_88%,#0b0b0f_100%)]" />
 
       {/* Halos de color (paleta: azul del mapa + oro del 1.º) */}
       <div className="pointer-events-none drift-a absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-[#3987e5]/35 blur-[140px]" />
@@ -65,7 +65,7 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pt-20 text-center lg:pt-28">
+      <section className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 pb-24 pt-20 text-center lg:pt-28">
         <h1 style={{ "--d": "150ms" } as CSSProperties} className="reveal text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
           Dónde implantar tu negocio,
           <br />
