@@ -25,7 +25,7 @@ import { pillarRgb, REST_COLOR, TOP3_COLORS } from "../colors";
 // Turbopack no sirve el worker de MapLibre: lo servimos desde /public (lo copia `npm install`, ver postinstall)
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-type FilterMode = "all" | "viable" | "top10";
+type FilterMode = "all" | "top10";
 type MapTheme = "dark" | "light";
 type RGBA = [number, number, number, number];
 
@@ -96,7 +96,6 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const siteById = useMemo(() => new globalThis.Map(analysis.sites.map((s) => [s.id, s])), [analysis.sites]);
 
   const visibleCells = useMemo(() => {
-    if (filterMode === "viable") return cells.filter((c) => !c.excluded);
     if (filterMode === "top10") return cells.filter((c) => c.rank !== null && c.rank <= TOP_COLUMNS);
     return cells;
   }, [cells, filterMode]);
@@ -320,7 +319,6 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
 
   const panelCls = isLight ? "border border-slate-200/80 bg-white/90 text-slate-700" : "border border-white/10 bg-slate-900/85 text-slate-200";
   const hoverBtn = isLight ? "hover:bg-slate-100" : "hover:bg-white/10";
-  const valid = cells.filter((c) => !c.excluded).length;
 
   return (
     <div className={`relative h-full w-full overflow-hidden rounded-2xl border shadow-xl ${isLight ? "border-slate-200 bg-slate-100" : "border-slate-800 bg-slate-950"}`}>
@@ -420,7 +418,6 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
           {(
             [
               { id: "all", label: `Todas (${cells.length})` },
-              { id: "viable", label: `Válidas (${valid})` },
               { id: "top10", label: "Top 10" },
             ] as const
           ).map((tab) => (
