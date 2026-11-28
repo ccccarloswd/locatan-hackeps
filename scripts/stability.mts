@@ -12,7 +12,7 @@ const brief = process.argv.slice(3).join(" ");
 const { zones } = getCatalonia();
 const values = zones.map((z) => z.values);
 const ctx = { zones: values, comarques: listComarques(values) };
-const runs = [];
+const runs: { req: string[]; metrics: string[]; top5: string[]; region: string | null }[] = [];
 for (let i = 0; i < n; i++) {
   const r = await interpretProposal(brief, ctx);
   const it = r.interpretation;

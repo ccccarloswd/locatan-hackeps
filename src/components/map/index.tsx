@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 
 export const HexAnalysisMap = dynamic(
-  () => import("./hex-analysis-map").then((mod) => mod.HexAnalysisMap),
+  () => import("./layers/hex-analysis-map").then((mod) => mod.HexAnalysisMap),
   {
     ssr: false,
     loading: () => (

@@ -107,7 +107,7 @@ export async function runAnalysis(id: string): Promise<Analysis> {
     entry.allSites = sites;
     a.sites = sites.filter((s) => s.rank !== null && s.rank <= TOP_N);
     a.mapCells = sites.map(
-      (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, score: s.score, percentile: s.percentile ?? null, rank: s.rank, excluded: s.excludedBy.length > 0 }),
+      (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, municipality: s.municipality, score: s.score, percentile: s.percentile ?? null, rank: s.rank, excluded: s.excludedBy.length > 0 }),
     );
     a.stats = { candidates: sites.length, excluded, exclusionsByCriterion, locatanCalls: 0, costEurCents: 0 };
 

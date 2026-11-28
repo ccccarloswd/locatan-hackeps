@@ -164,6 +164,7 @@ export const MapCell = z.object({
   id: z.string(), // índice H3
   lat: z.number(),
   lng: z.number(),
+  municipality: z.string().nullable().optional(),
   score: z.number(), // 0 si está descartada
   percentile: z.number().nullable(), // 0..1 para el color; null si está descartada
   rank: z.number().nullable(),

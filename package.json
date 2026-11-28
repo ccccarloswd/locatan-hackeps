@@ -16,7 +16,8 @@
     "interpret": "tsx --env-file=.env.local scripts/interpret.mts",
     "analysis": "tsx --env-file=.env.local scripts/analysis.mts",
     "explain": "tsx --env-file=.env.local scripts/explain.mts",
-    "stability": "tsx --env-file=.env.local scripts/stability.mts"
+    "stability": "tsx --env-file=.env.local scripts/stability.mts",
+    "postinstall": "node -e \"require('fs').mkdirSync('public/maplibre',{recursive:true});require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre/maplibre-gl-worker.mjs')\""
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",
