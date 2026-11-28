@@ -1,0 +1,177 @@
+{
+ "Locatan boundaries (municipis, parroquies, comarques)": {
+  "licence": "Boundaries held in jurisdictions / spatial_units; five ES, PT, FR, IT and EU geometry cells derive from OpenStreetMap under ODbL 1.0; all other publisher terms and pending licence reviews remain applicable",
+  "attribution": "Locatan, from the publishing mapping and statistics offices; OpenStreetMap contributors for the ES, PT, FR, IT and EU geometry cells",
+  "commercialUse": "yes"
+ },
+ "ICGC terrain model 2 m (MDT 2 m), WMS": {
+  "licence": "Service declares AccessConstraints \"copyright\"; terms link http://www.icgc.cat/condicions (not readable: icgc.cat pages answer 403 to scripts)",
+  "attribution": "Institut Cartogràfic i Geològic de Catalunya (ICGC)",
+  "commercialUse": "yes"
+ },
+ "ICGC land cover of Catalonia (Cobertes del Sol), WMS": {
+  "licence": "Service declares AccessConstraints \"copyright\", Fees link https://www.icgc.cat/ca/Ajuda/Avis-legal (that notice says Creative Commons licences apply \"in content where applied\"; the licence of this product was not found)",
+  "attribution": "Institut Cartogràfic i Geològic de Catalunya (ICGC)",
+  "commercialUse": "yes"
+ },
+ "Sentinel-2 L2A via Microsoft Planetary Computer (STAC search + data API point)": {
+  "licence": "Not read: neither the Planetary Computer terms nor the Copernicus Sentinel data terms were opened. The API answered without a token on 2026-10-24.",
+  "attribution": "Contains modified Copernicus Sentinel data (ESA), served by Microsoft Planetary Computer",
+  "commercialUse": "yes"
+ },
+ "ISRIC SoilGrids 2.0 (250 m, files.isric.org)": {
+  "licence": "isric.org/explore/soilgrids (read 2026-10-22): \"The SoilGrids maps are publicly available on the SoilGrids website under the CC-BY 4.0 License\"",
+  "attribution": "SoilGrids 2.0, ISRIC - World Soil Information, CC BY 4.0",
+  "commercialUse": "yes"
+ },
+ "ISRIC SoilGrids 2017 depth to bedrock BDTICM (250 m)": {
+  "licence": "Licence of the 2017 release not read (the page read covers SoilGrids 2.0 only)",
+  "attribution": "SoilGrids 2017, ISRIC - World Soil Information",
+  "commercialUse": "yes"
+ },
+ "Locatan hydrography (OSM rivers, lakes, reservoirs, coastline)": {
+  "licence": "Table hydrography, source osm: OpenStreetMap, ODbL (as recorded in infra/sources.yaml); share-alike terms for a derived distance not reviewed",
+  "attribution": "© OpenStreetMap contributors, via Locatan",
+  "commercialUse": "yes"
+ },
+ "MITECO flood hazard maps (SNCZI ARPSI) via IDEE": {
+  "licence": "Capabilities AccessConstraints: \"Este servicio se puede usar de modo libre y gratuito en cualquier caso, siempre que se mencione al Ministerio para la Transición Ecológica y el Reto Demográfico como autor y propietario de la información.\" Fees: no conditions apply.",
+  "attribution": "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), SNCZI",
+  "commercialUse": "yes"
+ },
+ "JRC / CEMS-EFAS river flood hazard maps for Europe v3.1.1 (GeoTIFF range reads)": {
+  "licence": "Open Data Commons Open Database License (ODbL) 1.0. https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "© European Union, 1995-2026. European Commission, Joint Research Centre / Copernicus EMS (EFAS). Locatan rescales mirrored depth rasters.",
+  "commercialUse": "yes"
+ },
+ "ESHM20 European Seismic Hazard Model 2020 (EFEHR, ETH Zurich), WMS": {
+  "licence": "EFEHR documentation (read 2026-10-24 by the research probe): ESHM20 is licensed CC BY 4.0 (DOI 10.12686/a15). The WMS terms page was not opened.",
+  "attribution": "ESHM20, European Facilities for Earthquake Hazard and Risk (EFEHR), ETH Zurich",
+  "commercialUse": "yes"
+ },
+ "ICGC geological hazards map 1:25,000 (SIRG)": {
+  "licence": "Capabilities AccessConstraints: \"La informació geogràfica del conjunt d'informació és pública i té un dret d'accés total (Nivell A - PCC).\" Fees: http://www.icgc.cat/condicions (not read).",
+  "attribution": "Institut Cartogràfic i Geològic de Catalunya (ICGC)",
+  "commercialUse": "yes"
+ },
+ "Generalitat de Catalunya wildfire hazard and burn history layers (VEGETACIO WMS)": {
+  "licence": "Service capabilities state no terms (read 2026-10-24: AccessConstraints none). The publisher pages were not opened.",
+  "attribution": "Generalitat de Catalunya, Departament d'Agricultura, Ramaderia, Pesca i Alimentacio (Agents Rurals / CREAF forest map layers)",
+  "commercialUse": "yes"
+ },
+ "Generalitat de Catalunya: establishments under the major-accident rules (Seveso)": {
+  "licence": "Socrata licenseId SEE_TERMS_OF_USE; attributionLink https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/ (terms not read).",
+  "attribution": "Direcció General de Protecció Civil, Generalitat de Catalunya",
+  "commercialUse": "yes"
+ },
+ "EEA Natura 2000 end-2024 (local mirror)": {
+  "licence": "CC BY 4.0. The retained end-2024 EEA catalogue record cites Creative Commons Attribution 4.0; the EEA legal notice (https://www.eea.europa.eu/en/legal-notice, read 2026-11-28) permits commercial and non-commercial reuse with attribution unless an item specifies otherwise.",
+  "attribution": "European Environment Agency (EEA), Natura 2000 data - the European network of protected sites",
+  "commercialUse": "yes"
+ },
+ "CNMC electricity demand-access capacity by node (ArcGIS FeatureServer), all distributors": {
+  "licence": "None stated: the ArcGIS item licenseInfo is empty and no terms were found on the CNMC page (read 2026-10-24). The CNMC says the values are informative, neither cumulative nor simultaneous (Circular 6/2025 monthly publication).",
+  "attribution": "Comision Nacional de los Mercados y la Competencia (CNMC)",
+  "commercialUse": "yes"
+ },
+ "OpenStreetMap power infrastructure (Locatan ingest of the Geofabrik extract)": {
+  "licence": "ODbL 1.0 (as stated on the Geofabrik extract page)",
+  "attribution": "© OpenStreetMap contributors",
+  "commercialUse": "yes"
+ },
+ "Global Wind Atlas v4 (DTU / World Bank): country GeoTIFFs, local COG mirror": {
+  "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). DTU dataset record 10.11583/DTU.28955267.v1 and the Global Wind Atlas terms of use, verified 2026-11-27.",
+  "attribution": "Global Wind Atlas 4.0, Technical University of Denmark (DTU) and World Bank Group, with data from Vortex and funding from ESMAP. Locatan rescales the country GeoTIFFs. https://doi.org/10.11583/DTU.28955267.v1",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (meteocat-xema)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "meteocat-xema, via Locatan",
+  "commercialUse": "yes"
+ },
+ "OpenStreetMap points of interest and qualified transport extracts": {
+  "licence": "ODbL",
+  "attribution": "© OpenStreetMap contributors",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (idescat·pmh)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "idescat·pmh, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (idescat·pmh-derived)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "idescat·pmh-derived, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (idescat-derived)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "idescat-derived, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (ine·censo-anual)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "ine·censo-anual, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (observatoritreball.soc)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "observatoritreball.soc, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (ine·adrh)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "ine·adrh, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (idescat-comarca)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "idescat-comarca, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (derived·rent_eur_month÷mean_dwelling_area_m2)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "derived·rent_eur_month÷mean_dwelling_area_m2, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (incasol)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "incasol, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (bcn·portaldades)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "bcn·portaldades, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (ine·cens2021)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "ine·cens2021, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (idescat)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "idescat, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (aca-comarca)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "aca-comarca, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (mossos-abp)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "mossos-abp, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics (registradores·eri)": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "registradores·eri, via Locatan",
+  "commercialUse": "yes"
+ },
+ "Locatan regional metrics": {
+  "licence": "Per metric: see regional_metrics.source",
+  "attribution": "Locatan, from the publishing statistics offices",
+  "commercialUse": "yes"
+ }
+}

@@ -5,11 +5,10 @@
  *  - Sin selección: lo que ha entendido la IA (criterios con su importancia) + ranking con el titular de cada sitio.
  *  - Con selección: nota, explicación de la IA, puntos fuertes/riesgos, nota por criterio, avisos y todos los datos con su fuente.
  */
-import React, { useMemo, useState } from "react";
-import { AlertTriangle, ArrowLeft, Award, CheckCircle2, Database, PiggyBank, Search, Sparkles } from "lucide-react";
-import type { Analysis, Criterion, FieldValue, Savings, Site } from "@/domain/criteria/types";
+import React, { useMemo } from "react";
+import { AlertTriangle, ArrowLeft, Award, CheckCircle2, FileDown, PiggyBank, Sparkles } from "lucide-react";
+import type { Analysis, Criterion, Savings, Site } from "@/domain/criteria/types";
 import { groupLabel } from "@/domain/criteria/groups";
-import { formatValue } from "@/agent/explainer-context";
 import { pillarRgb, rgbCss } from "@/components/map/colors";
 
 export interface SiteInspectorPanelProps {
@@ -89,15 +88,7 @@ function SavingsHero({ savings, sites, onSelect }: { savings: Savings; sites: Si
   );
 }
 
-function valueText(fv: FieldValue | undefined): string {
-  if (!fv) return "—";
-  if (fv.status !== "ok") return fv.status === "absent" ? "Sin dato" : fv.status === "out_of_coverage" ? "Fuera de cobertura" : "No disponible";
-  if (typeof fv.value === "boolean") return fv.value ? "Sí" : "No";
-  return formatValue(fv);
-}
-
 export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, extraSite }: SiteInspectorPanelProps) {
-  const [query, setQuery] = useState("");
   const it = analysis.interpretation;
   const ranked = useMemo(() => analysis.sites.filter((s) => s.rank !== null).sort((a, b) => a.rank! - b.rank!), [analysis.sites]);
   const site = useMemo(
@@ -105,8 +96,6 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
     [analysis.sites, selectedSiteId, extraSite],
   );
   const criteriaById = useMemo(() => new Map<string, Criterion>(it.criteria.map((c) => [c.id, c])), [it.criteria]);
-  const metrics = it.criteria.filter((c) => c.kind === "soft");
-  const scoredFields = new Set(it.criteria.map((c) => c.field));
 
   return (
     <aside className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 text-slate-100 shadow-xl">
@@ -262,37 +251,16 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
               </section>
             )}
 
-            {/* Datos usados */}
-            <section>
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                <Database className="h-3.5 w-3.5" /> Datos con su fuente
-              </h3>
-              <div className="relative mb-2">
-                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar dato o fuente…"
-                  className="w-full rounded-lg border border-white/10 bg-white/5 py-1.5 pl-8 pr-2 text-xs outline-none focus:border-sky-500"
-                />
-              </div>
-              <ul className="divide-y divide-white/5 text-xs">
-                {Object.entries(site.values)
-                  .filter(([k, fv]) => !query || `${k} ${fv.source ?? ""} ${criteriaById.get(k)?.label ?? ""}`.toLowerCase().includes(query.toLowerCase()))
-                  .sort(([a], [b]) => Number(scoredFields.has(b)) - Number(scoredFields.has(a)))
-                  .map(([k, fv]) => (
-                    <li key={k} className="py-1.5">
-                      <div className="flex justify-between gap-2">
-                        <span className={scoredFields.has(k) ? "font-medium" : "text-slate-400"}>{metrics.find((m) => m.field === k)?.label ?? k}</span>
-                        <span className={fv.status === "ok" ? "" : "text-slate-500"}>{valueText(fv)}</span>
-                      </div>
-                      <div className="text-[10px] text-slate-500">
-                        {fv.source}{fv.vintage ? ` · ${fv.vintage}` : ""}{fv.note ? ` · ${fv.note}` : ""}
-                      </div>
-                    </li>
-                  ))}
-              </ul>
-            </section>
+            {/* Exportar: estudio preliminar con todos los datos, fuentes y licencias */}
+            <a
+              href={`/analysis/${analysis.id}/report/${site.id}`}
+              target="_blank"
+              rel="noopener"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition hover:border-sky-400/60 hover:bg-sky-500/10"
+            >
+              <FileDown className="h-4 w-4" /> Exportar estudio en PDF
+            </a>
+            <p className="-mt-3 text-center text-[11px] text-slate-500">Todas las métricas con fuente, año, licencia y confianza</p>
           </>
         )}
       </div>
