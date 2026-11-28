@@ -7,7 +7,7 @@
  * caché de Locatan. Solo incluye celdas con datos y que están en Cataluña (municipio conocido).
  * Funciona con lo que haya descargado: si la descarga va a medias, carga las que haya.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { BaseSite } from "../../domain/scoring/score";
 import { DEFAULT_CACHE_FILE, LocatanCache, pointKey } from "./cache";
@@ -16,6 +16,7 @@ export type Zone = BaseSite & { id: string };
 
 export type CataloniaDataset = {
   zones: Zone[];
+  outsideIds: string[]; // celdas descargadas que están fuera de Cataluña (mar, Aragón, Francia...)
   h3Res: number;
   loadedAt: string;
   stats: { gridCells: number; withData: number; outsideCatalonia: number; ms: number };
@@ -31,6 +32,7 @@ export function loadCatalonia(opts: { gridFile?: string; cacheFile?: string } = 
   const cache = new LocatanCache(opts.cacheFile ?? DEFAULT_CACHE_FILE);
 
   const zones: Zone[] = [];
+  const outsideIds: string[] = [];
   let outside = 0;
   let withData = 0;
   for (const p of grid.points) {
@@ -40,6 +42,7 @@ export function loadCatalonia(opts: { gridFile?: string; cacheFile?: string } = 
     withData++;
     if (municipality.status !== "ok") {
       outside++; // fuera de Cataluña (Aragón, Francia, mar...)
+      outsideIds.push(p.id);
       continue;
     }
     const all = cache.getPoint(key)!;
@@ -54,6 +57,7 @@ export function loadCatalonia(opts: { gridFile?: string; cacheFile?: string } = 
   }
   return {
     zones,
+    outsideIds,
     h3Res: grid.h3Res,
     loadedAt: new Date().toISOString(),
     stats: { gridCells: grid.points.length, withData, outsideCatalonia: outside, ms: Math.round(performance.now() - t0) },
@@ -61,10 +65,18 @@ export function loadCatalonia(opts: { gridFile?: string; cacheFile?: string } = 
 }
 
 // Se guarda en globalThis para que el modo desarrollo de Next (que recarga módulos) no lo vuelva a leer.
-const g = globalThis as unknown as { __catalonia?: CataloniaDataset };
+const g = globalThis as unknown as { __catalonia?: CataloniaDataset & { cacheMtime: number } };
+
+/** Si la caché cambió en disco (la descarga avanza), se recarga; como mucho una vez por minuto. */
+const RELOAD_EVERY_MS = 60_000;
+
+const cacheMtime = () => (existsSync(DEFAULT_CACHE_FILE) ? statSync(DEFAULT_CACHE_FILE).mtimeMs : 0);
 
 /** Datos de Cataluña en memoria (se cargan la primera vez). `reload` fuerza volver a leerlos. */
 export function getCatalonia(opts: { reload?: boolean } = {}): CataloniaDataset {
-  if (!g.__catalonia || opts.reload) g.__catalonia = loadCatalonia();
-  return g.__catalonia;
+  const current = g.__catalonia;
+  const mtime = cacheMtime();
+  const stale = current && mtime > current.cacheMtime && Date.now() - Date.parse(current.loadedAt) > RELOAD_EVERY_MS;
+  if (!current || opts.reload || stale) g.__catalonia = { ...loadCatalonia(), cacheMtime: mtime };
+  return g.__catalonia!;
 }

@@ -38,8 +38,11 @@ const BASEMAPS: Record<MapTheme, string> = {
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
 };
-/** Primera capa de nombres en los estilos de CARTO (dark-matter y positron): el gradiente va justo debajo. */
-const FIRST_LABEL_LAYER = "waterway_label";
+/**
+ * El gradiente va justo debajo de la primera capa de LÍNEAS del mapa base de CARTO (ríos): así quedan por
+ * encima ríos, agua, carreteras, fronteras y nombres, y las zonas se entienden.
+ */
+const FIRST_LINE_LAYER = "waterway";
 const CAMERA_3D = { pitch: 55, bearing: -25 };
 const TOP_COLUMNS = 10;
 const TOP_BEACONS = 5;
@@ -76,7 +79,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [theme, setTheme] = useState<MapTheme>("dark");
   const [spin, setSpin] = useState(0);
-  const [firstLabelId, setFirstLabelId] = useState<string | undefined>(undefined);
+  const [comarques, setComarques] = useState<GeoJSON.FeatureCollection | null>(null);
   const beaconMesh = useMemo(() => create3DBeaconMesh(6), []);
   const isLight = theme === "light";
 
@@ -118,6 +121,14 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
 
   const height = (s: Site) => 400 + s.score * 30 + (s.id === selectedSiteId ? 350 : 0);
 
+  // Contornos y nombres de comarca (se piden una vez)
+  useEffect(() => {
+    fetch("/api/comarques")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setComarques)
+      .catch(() => setComarques(null));
+  }, []);
+
   // Giro suave de las balizas
   useEffect(() => {
     if (!is3D) return;
@@ -152,7 +163,16 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
   const styleLabels = useCallback(
     (map: MaplibreMap, light: boolean) => {
       const layers = map.getStyle().layers ?? [];
-      setFirstLabelId(layers.find((l) => l.type === "symbol")?.id);
+      // Ríos y agua más visibles por encima del gradiente
+      if (map.getLayer("waterway")) {
+        map.setPaintProperty("waterway", "line-color", light ? "#0284c7" : "#7dd3fc");
+        map.setPaintProperty("waterway", "line-opacity", 0.85);
+      }
+      if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", light ? "#bae6fd" : "#0c4a6e");
+      // Solo ríos, agua y comarcas: se ocultan carreteras, tren, pistas, edificios y fronteras de provincia
+      for (const l of layers)
+        if (/^(road|bridge|tunnel|rail|aeroway|building|roadname|housenumber|boundary_county|boundary_state)/.test(l.id))
+          map.setLayoutProperty(l.id, "visibility", "none");
       for (const l of layers) {
         if (l.type !== "symbol" || !/place|label/i.test(l.id)) continue;
         map.setPaintProperty(l.id, "text-color", light ? "#0f172a" : "#f1f5f9");
@@ -293,8 +313,36 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
             <Layer
               id="heat-gradient"
               type="raster"
-              beforeId={firstLabelId ?? FIRST_LABEL_LAYER}
+              beforeId={FIRST_LINE_LAYER}
               paint={{ "raster-opacity": isLight ? 0.6 : 0.72, "raster-resampling": "linear", "raster-fade-duration": 0 }}
+            />
+          </Source>
+        )}
+        {comarques && (
+          <Source id="comarques" type="geojson" data={comarques}>
+            <Layer
+              id="comarca-outline"
+              type="line"
+              filter={["==", ["get", "kind"], "outline"]}
+              paint={{ "line-color": isLight ? "#0f172a" : "#f8fafc", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 11, 2] }}
+            />
+            <Layer
+              id="comarca-label"
+              type="symbol"
+              filter={["==", ["get", "kind"], "label"]}
+              maxzoom={10.5}
+              layout={{
+                "text-field": ["upcase", ["get", "name"]],
+                "text-font": ["Montserrat SemiBold", "Open Sans Bold", "Noto Sans Regular"],
+                "text-size": ["interpolate", ["linear"], ["zoom"], 7, 10, 10, 14],
+                "text-letter-spacing": 0.12,
+              }}
+              paint={{
+                "text-color": isLight ? "#0f172a" : "#e2e8f0",
+                "text-opacity": 0.8,
+                "text-halo-color": isLight ? "rgba(255,255,255,0.9)" : "rgba(2,6,23,0.85)",
+                "text-halo-width": 1.4,
+              }}
             />
           </Source>
         )}
