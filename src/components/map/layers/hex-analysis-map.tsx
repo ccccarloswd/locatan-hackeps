@@ -315,12 +315,6 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         {comarques && (
           <Source id="comarques" type="geojson" data={comarques}>
             <Layer
-              id="comarca-outline"
-              type="line"
-              filter={["==", ["get", "kind"], "outline"]}
-              paint={{ "line-color": isLight ? "#94a3b8" : "#475569", "line-opacity": 0.9, "line-dasharray": [2, 1.5], "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 11, 2] }}
-            />
-            <Layer
               id="comarca-label"
               type="symbol"
               filter={["==", ["get", "kind"], "label"]}
