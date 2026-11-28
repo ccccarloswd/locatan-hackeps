@@ -34,7 +34,7 @@ export default function Home() {
     <main className="relative min-h-screen overflow-hidden bg-[#0b0b0f] text-slate-100">
       {/* Globo girando de fondo (mismo mapa base que el mapa de calor) */}
       <div className="pointer-events-none absolute inset-x-0 top-[22%] h-[100vh] opacity-90">
-        <Globe zoom={2.3} lat={20} />
+        <Globe zoom={2.3} lat={20} nightLights />
       </div>
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,#0b0b0f_18%,rgba(11,11,15,0.6)_45%,rgba(11,11,15,0.15)_80%)]" />
 

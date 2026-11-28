@@ -16,6 +16,8 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 const STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 const DEG_PER_SEC = 4;
 const KEY = "globe-lng";
+// Luces nocturnas (NASA GIBS, VIIRS Black Marble): gratis y sin clave
+const NIGHT_TILES = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png";
 
 export type GlobeTarget = { lng: number; lat: number; zoom: number; offset?: [number, number] };
 
@@ -32,7 +34,7 @@ function fly(map: import("maplibre-gl").Map, t: GlobeTarget, onArrived: (() => v
   map.flyTo({ center: [t.lng, t.lat], zoom: t.zoom, offset: t.offset, duration: 3200, curve: 1.6, essential: true }, { globeFly: true });
 }
 
-export default function Globe({ target, onArrived, zoom = 1.7, lat = 25 }: { target?: GlobeTarget | null; onArrived?: () => void; zoom?: number; lat?: number }) {
+export default function Globe({ target, onArrived, zoom = 1.7, lat = 25, nightLights = false }: { target?: GlobeTarget | null; onArrived?: () => void; zoom?: number; lat?: number; nightLights?: boolean }) {
   const ref = useRef<MapRef>(null);
   const flying = useRef(false);
 
@@ -56,12 +58,51 @@ export default function Globe({ target, onArrived, zoom = 1.7, lat = 25 }: { tar
     return () => cancelAnimationFrame(raf);
   }, [target]);
 
-  // Vuelo al destino
+  // Vuelo al destino (sin esperar a "load")
   useEffect(() => {
-    const map = ref.current?.getMap();
-    if (!target || !map) return;
-    fly(map, target, onArrived, flying);
+    if (!target) return;
+    const poll = setInterval(() => {
+      const map = ref.current?.getMap();
+      if (!map) return;
+      clearInterval(poll);
+      fly(map, target, onArrived, flying);
+    }, 50);
+    return () => clearInterval(poll);
   }, [target, onArrived]);
+
+  // Preparar el estilo en cuanto se carga ("style.load"): el evento "load" de MapLibre se retrasa
+  // mucho porque el giro continuo mantiene teselas cargando
+  useEffect(() => {
+    let done = false;
+    const poll = setInterval(() => {
+      const map = ref.current?.getMap();
+      // Espera a que el JSON del estilo esté cargado (no a las teselas)
+      let ready = false;
+      try { ready = !!map && (map.getStyle()?.layers?.length ?? 0) > 0; } catch { ready = false; }
+      if (!map || !ready) return;
+      clearInterval(poll);
+      const setup = () => {
+        if (done) return;
+        done = true;
+        // Solo continentes y fronteras: sin etiquetas ni carreteras (fondo limpio)
+        const layers = map.getStyle().layers ?? [];
+        for (const l of layers) if (l.type === "symbol" || /road|rail|building/i.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none");
+        if (nightLights && !map.getSource("night")) {
+          // Noche: mar y tierra casi negros por debajo de las luces
+          for (const l of layers) {
+            if (l.type === "fill" && /water/i.test(l.id)) map.setPaintProperty(l.id, "fill-color", "#04060b");
+            if (l.type === "background") map.setPaintProperty(l.id, "background-color", "#07090f");
+          }
+          // Contaminación lumínica de los núcleos urbanos, por debajo de las fronteras
+          map.addSource("night", { type: "raster", tiles: [NIGHT_TILES], tileSize: 256, maxzoom: 8, attribution: "NASA Black Marble" });
+          const before = layers.find((l) => /boundary/i.test(l.id))?.id;
+          map.addLayer({ id: "night", type: "raster", source: "night", paint: { "raster-opacity": 0.95, "raster-contrast": 0.3 } }, before);
+        }
+      };
+      setup();
+    }, 100);
+    return () => clearInterval(poll);
+  }, [nightLights]);
 
   const startLng = typeof window !== "undefined" ? Number(sessionStorage.getItem(KEY) ?? -20) : -20;
 
@@ -74,12 +115,6 @@ export default function Globe({ target, onArrived, zoom = 1.7, lat = 25 }: { tar
       interactive={false}
       attributionControl={false}
       style={{ width: "100%", height: "100%" }}
-      onLoad={(e) => {
-        const map = e.target;
-        // Solo continentes y fronteras: sin etiquetas ni carreteras (fondo limpio)
-        for (const l of map.getStyle().layers ?? []) if (l.type === "symbol" || /road|rail|building/i.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none");
-        if (target) fly(map, target, onArrived, flying);
-      }}
     />
   );
 }
