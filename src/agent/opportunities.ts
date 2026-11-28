@@ -12,7 +12,7 @@ import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
 import type { Opportunities, Opportunity, ZoneTrait } from "../domain/criteria/types";
 import { Importance } from "../domain/criteria/types";
-import { latLngToCell } from "h3-js";
+import { cellsToMultiPolygon, latLngToCell } from "h3-js";
 import { findPlace, type PlaceMatch } from "../domain/place";
 import { distanceKm } from "../domain/scoring/diversify";
 import { geocode } from "../lib/locatan/geocode";
@@ -62,6 +62,13 @@ const aiSchema = (traitFields: string[]) => z.object({
 type AiOpportunities = z.infer<ReturnType<typeof aiSchema>>;
 
 export class PlaceNotFoundError extends Error {}
+
+/** Contorno de la comarca: unión de sus celdas H3 (GeoJSON MultiPolygon, [lng, lat]). */
+function comarcaShape(comarca: string | null, zones: Zone[]): number[][][][] | undefined {
+  if (!comarca) return undefined;
+  const cells = zones.filter((z) => z.comarca === comarca).map((z) => z.id);
+  return cells.length ? cellsToMultiPolygon(cells, true) : undefined;
+}
 
 type Place = Omit<PlaceMatch<Zone>, "kind"> & { kind: PlaceMatch<Zone>["kind"] | "address"; lat?: number; lng?: number; note?: string };
 
@@ -154,7 +161,7 @@ export async function findOpportunities(
 
   return {
     opportunities: {
-      place: { name: place.name, comarca: place.comarca, kind: place.kind, zones: place.zones.length, note: place.note, lat: place.lat ?? c.lat, lng: place.lng ?? c.lng },
+      place: { name: place.name, comarca: place.comarca, kind: place.kind, zones: place.zones.length, note: place.note, shape: comarcaShape(place.comarca, zones), lat: place.lat ?? c.lat, lng: place.lng ?? c.lng },
       profileSummary: ai.profileSummary,
       traits,
       businesses: businesses.sort((a, b) => b.fitPct - a.fitPct),

@@ -15,3 +15,6 @@ export const HexAnalysisMap = dynamic(
 );
 /** Globo de fondo (portada y pantalla de carga). */
 export const Globe = dynamic(() => import("./globe"), { ssr: false, loading: () => null });
+
+/** Trozo de mapa con la comarca resaltada (modo inverso). */
+export const PlaceMap = dynamic(() => import("./place-map"), { ssr: false, loading: () => null });

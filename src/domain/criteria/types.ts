@@ -231,7 +231,10 @@ export const Opportunity = z.object({
 export type Opportunity = z.infer<typeof Opportunity>;
 
 export const Opportunities = z.object({
-  place: z.object({ name: z.string(), comarca: z.string().nullable(), kind: z.enum(["municipality", "comarca", "address"]), zones: z.number(), note: z.string().optional(), lat: z.number(), lng: z.number() }),
+  place: z.object({ name: z.string(), comarca: z.string().nullable(), kind: z.enum(["municipality", "comarca", "address"]), zones: z.number(), note: z.string().optional(),
+    lat: z.number(), lng: z.number(),
+    shape: z.array(z.array(z.array(z.array(z.number())))).optional(), // contorno de la comarca (MultiPolygon GeoJSON) para el mapa
+  }),
   profileSummary: z.string(),
   traits: z.array(ZoneTrait),
   businesses: z.array(Opportunity),
