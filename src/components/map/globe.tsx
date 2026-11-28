@@ -90,13 +90,13 @@ export default function Globe({ target, onArrived, zoom = 1.7, lat = 25, nightLi
         if (nightLights && !map.getSource("night")) {
           // Noche: mar y tierra casi negros por debajo de las luces
           for (const l of layers) {
-            if (l.type === "fill" && /water/i.test(l.id)) map.setPaintProperty(l.id, "fill-color", "#04060b");
-            if (l.type === "background") map.setPaintProperty(l.id, "background-color", "#07090f");
+            if (l.type === "fill" && /water/i.test(l.id)) map.setPaintProperty(l.id, "fill-color", "#0f1a2e");
+            if (l.type === "background") map.setPaintProperty(l.id, "background-color", "#16223a");
           }
           // Contaminación lumínica de los núcleos urbanos, por debajo de las fronteras
           map.addSource("night", { type: "raster", tiles: [NIGHT_TILES], tileSize: 256, maxzoom: 8, attribution: "NASA Black Marble" });
           const before = layers.find((l) => /boundary/i.test(l.id))?.id;
-          map.addLayer({ id: "night", type: "raster", source: "night", paint: { "raster-opacity": 0.95, "raster-contrast": 0.3 } }, before);
+          map.addLayer({ id: "night", type: "raster", source: "night", paint: { "raster-opacity": 0.9, "raster-contrast": 0.3, "raster-brightness-min": 0.12 } }, before);
         }
       };
       setup();

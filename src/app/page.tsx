@@ -31,12 +31,12 @@ export default function Home() {
   }
 
   return (
-    <main className="relative min-h-[170vh] overflow-hidden bg-[#0b0b0f] text-slate-100">
+    <main className="relative min-h-[150vh] overflow-hidden bg-[#0b0b0f] text-slate-100">
       {/* Globo girando de fondo (mismo mapa base que el mapa de calor) */}
-      <div className="pointer-events-none absolute inset-x-0 top-[48vh] h-[120vh]">
+      <div className="pointer-events-none absolute inset-x-0 top-[30vh] h-[115vh]">
         <Globe zoom={2.2} lat={22} nightLights />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,#0b0b0f_22%,rgba(11,11,15,0.45)_36%,rgba(11,11,15,0.05)_52%,rgba(11,11,15,0.05)_88%,#0b0b0f_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,#0b0b0f_14%,rgba(11,11,15,0.4)_30%,transparent_46%,transparent_86%,#0b0b0f_100%)]" />
 
       {/* Halos de color (paleta: azul del mapa + oro del 1.º) */}
       <div className="pointer-events-none drift-a absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-[#3987e5]/35 blur-[140px]" />
