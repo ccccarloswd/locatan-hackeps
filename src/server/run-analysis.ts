@@ -1,0 +1,121 @@
+/**
+ * PIPELINE DEL ANÁLISIS (solo servidor):
+ *
+ *   const id = startAnalysis("Queremos abrir una bodega...")   // responde al momento
+ *   getAnalysis(id)                                              // estado, traza y resultados
+ *
+ *   1. IA intérprete -> criterios, requisitos, avisos       (lo lento, ~50 s)
+ *   2. Zonas de Cataluña en memoria, filtradas por comarcas
+ *   3. Puntuación de todas las zonas                        (< 0,2 s)
+ *   4. Analysis: top 20 con todo el detalle + todas las zonas en versión ligera para el mapa
+ *
+ * Los análisis se guardan en memoria y en .cache/analyses/<id>.json.
+ * Si la IA falla: status "error" con el mensaje (sin plan B).
+ */
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { listComarques } from "../agent/catalog-context";
+import { interpretProposal, InterpreterError } from "../agent/interpreter";
+import { AGENT_MODEL } from "../agent/model";
+import type { AgentStep, Analysis, Interpretation, MapCell, Site } from "../domain/criteria/types";
+import { scoreSites } from "../domain/scoring/score";
+import { getCatalonia } from "../lib/locatan/dataset";
+
+export const TOP_N = 20;
+const DIR = path.join(process.cwd(), ".cache", "analyses");
+
+type Entry = { analysis: Analysis; allSites: Site[] };
+const g = globalThis as unknown as { __analyses?: Map<string, Entry> };
+const store: Map<string, Entry> = (g.__analyses ??= new Map<string, Entry>());
+
+const EMPTY_INTERPRETATION: Interpretation = {
+  summary: "", businessType: "", templateId: null, region: null, assumptions: [], clarifyingQuestions: [], criteria: [],
+};
+
+function persist(id: string) {
+  const e = store.get(id);
+  if (!e) return;
+  mkdirSync(DIR, { recursive: true });
+  writeFileSync(path.join(DIR, `${id}.json`), JSON.stringify(e.analysis));
+}
+
+/** Estado actual de un análisis (de memoria o, si el servidor se reinició, del disco). */
+export function getAnalysis(id: string): Analysis | null {
+  const e = store.get(id);
+  if (e) return e.analysis;
+  const file = path.join(DIR, `${path.basename(id)}.json`);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf-8")) as Analysis) : null;
+}
+
+/** Detalle completo de cualquier zona de un análisis terminado (también las que no están en el top). */
+export function getSiteDetail(id: string, h3: string): Site | null {
+  return store.get(id)?.allSites.find((s) => s.id === h3) ?? getAnalysis(id)?.sites.find((s) => s.id === h3) ?? null;
+}
+
+/** Empieza un análisis en segundo plano y devuelve su id al momento. */
+export function startAnalysis(brief: string): string {
+  const id = randomUUID().slice(0, 8);
+  const analysis: Analysis = {
+    id, createdAt: new Date().toISOString(), status: "interpreting", brief, interpretation: EMPTY_INTERPRETATION,
+    h3Res: 7, sites: [], agentTrace: [], chat: [], stats: { candidates: 0, excluded: 0, locatanCalls: 0, costEurCents: 0 },
+  };
+  store.set(id, { analysis, allSites: [] });
+  void runAnalysis(id); // no se espera: el navegador irá preguntando el estado
+  return id;
+}
+
+/** Ejecuta el análisis completo (exportado para poder probarlo sin HTTP). */
+export async function runAnalysis(id: string): Promise<Analysis> {
+  const entry = store.get(id)!;
+  const a = entry.analysis;
+  const trace = (type: AgentStep["type"], title: string, extra: Partial<AgentStep> = {}) =>
+    a.agentTrace.push({ at: new Date().toISOString(), type, title, ...extra });
+
+  try {
+    // 0. Datos de Cataluña (en memoria tras la primera vez)
+    const catalonia = getCatalonia();
+    a.h3Res = catalonia.h3Res;
+    const zoneValues = catalonia.zones.map((z) => z.values);
+    trace("tool_result", `Datos cargados: ${catalonia.zones.length} zonas de Cataluña`, { tool: "locatan", detail: `${catalonia.stats.ms} ms` });
+
+    // 1. IA intérprete
+    trace("thought", "Interpretando la propuesta", { detail: `Modelo ${AGENT_MODEL}` });
+    const r = await interpretProposal(a.brief, { zones: zoneValues, comarques: listComarques(zoneValues) });
+    a.interpretation = r.interpretation;
+    a.notes = r.notes;
+    if (r.attempts > 1) trace("thought", "La IA ha corregido su primera respuesta", { detail: r.firstAttemptErrors.join(" · ") });
+    const soft = r.interpretation.criteria.filter((c) => c.kind === "soft");
+    const hard = r.interpretation.criteria.filter((c) => c.kind === "hard");
+    trace("message", `${r.interpretation.summary}`, { detail: `${soft.length} métricas en ${r.interpretation.groups?.length ?? 0} criterios · ${hard.filter((c) => c.severity === "exclude").length} requisitos · ${hard.filter((c) => c.severity === "warn").length} avisos · ${(r.ms / 1000).toFixed(1)} s` });
+
+    // 2. Región
+    a.status = "screening";
+    const comarques = r.interpretation.comarques ?? [];
+    const zones = comarques.length ? catalonia.zones.filter((z) => z.comarca && comarques.includes(z.comarca)) : catalonia.zones;
+    trace("tool_call", `Comparando ${zones.length} zonas`, { detail: comarques.length ? comarques.join(", ") : "Toda Cataluña" });
+
+    // 3. Puntuación
+    a.status = "scoring";
+    const t0 = performance.now();
+    const { sites, exclusionsByCriterion } = scoreSites(zones, r.interpretation.criteria, r.interpretation.groups ?? []);
+    const excluded = sites.filter((s) => s.excludedBy.length).length;
+    trace("tool_result", `${sites.length - excluded} zonas válidas · ${excluded} descartadas por requisitos`, { detail: `${Math.round(performance.now() - t0)} ms` });
+
+    // 4. Resultado
+    entry.allSites = sites;
+    a.sites = sites.filter((s) => s.rank !== null && s.rank <= TOP_N);
+    a.mapCells = sites.map(
+      (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, score: s.score, percentile: s.percentile ?? null, rank: s.rank, excluded: s.excludedBy.length > 0 }),
+    );
+    a.stats = { candidates: sites.length, excluded, exclusionsByCriterion, locatanCalls: 0, costEurCents: 0 };
+    a.status = "done";
+    trace("message", a.sites[0] ? `Mejor zona: ${a.sites[0].municipality} (${a.sites[0].comarca}) con ${a.sites[0].score} puntos` : "Ninguna zona cumple los requisitos");
+  } catch (e) {
+    a.status = "error";
+    a.error = e instanceof InterpreterError ? [e.message, ...e.details].join(" · ") : e instanceof Error ? e.message : String(e);
+    trace("message", `Error: ${a.error}`);
+  }
+  persist(id);
+  return a;
+}

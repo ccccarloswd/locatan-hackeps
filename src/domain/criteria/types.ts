@@ -159,6 +159,18 @@ export type ChatMessage = z.infer<typeof ChatMessage>;
 
 export const AnalysisStatus = z.enum(["interpreting", "screening", "scoring", "explaining", "done", "error"]);
 
+/** Versión ligera de una zona para pintar el mapa de calor (se envían todas). */
+export const MapCell = z.object({
+  id: z.string(), // índice H3
+  lat: z.number(),
+  lng: z.number(),
+  score: z.number(), // 0 si está descartada
+  percentile: z.number().nullable(), // 0..1 para el color; null si está descartada
+  rank: z.number().nullable(),
+  excluded: z.boolean(),
+});
+export type MapCell = z.infer<typeof MapCell>;
+
 export const Analysis = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -166,7 +178,10 @@ export const Analysis = z.object({
   brief: z.string(), // lo que escribió el usuario
   interpretation: Interpretation,
   h3Res: z.number(),
-  sites: z.array(Site),
+  sites: z.array(Site), // en la API: solo los mejores (top 20) con todo su detalle
+  mapCells: z.array(MapCell).optional(), // en la API: TODAS las zonas, versión ligera, para el mapa de calor
+  error: z.string().optional(), // mensaje si status = "error"
+  notes: z.array(z.string()).optional(), // arreglos e información del validador
   agentTrace: z.array(AgentStep),
   chat: z.array(ChatMessage),
   stats: z.object({
