@@ -28,6 +28,22 @@ export type FieldValue = z.infer<typeof FieldValue>;
 
 export const CriterionOrigin = z.enum(["ai", "template", "user"]);
 
+/** Importancia cualitativa: la IA la elige (los LLM son malos con decimales); el peso se calcula. */
+export const Importance = z.enum(["critical", "high", "medium", "low"]);
+export type Importance = z.infer<typeof Importance>;
+
+/**
+ * Grupo de métricas (en la interfaz se llama "criterio"): Logística, Energía, Personas, Riesgos...
+ * Cada métrica pesa dentro de su grupo y cada grupo pesa en el total.
+ */
+export const CriterionGroup = z.object({
+  id: z.string(), // "logistics"
+  label: z.string(), // "Logística"
+  importance: Importance,
+  rationale: z.string(),
+});
+export type CriterionGroup = z.infer<typeof CriterionGroup>;
+
 export const Criterion = z.object({
   id: z.string(),
   field: z.string(), // clave del catálogo de Locatan (docs/locatan-fields.json)
@@ -38,7 +54,9 @@ export const Criterion = z.object({
   threshold: z.union([z.number(), z.string(), z.array(z.string())]).optional(),
   // soft
   direction: z.enum(["higher_better", "lower_better"]).optional(),
-  weight: z.number().min(0).max(1).optional(),
+  weight: z.number().min(0).max(1).optional(), // legado: solo se usa si no hay importance
+  importance: Importance.optional(), // importancia de la métrica DENTRO de su grupo
+  group: z.string().optional(), // id de CriterionGroup
   // IA
   rationale: z.string(), // por qué importa este criterio para ESTE negocio
   origin: CriterionOrigin, // quién lo propuso
@@ -54,6 +72,7 @@ export const Interpretation = z.object({
   region: z.string().nullable(), // "Lleida", "Catalunya"...
   assumptions: z.array(z.string()), // supuestos que la IA ha hecho
   clarifyingQuestions: z.array(z.string()), // lo que convendría preguntar al usuario
+  groups: z.array(CriterionGroup).optional(), // grupos de métricas con su importancia
   criteria: z.array(Criterion),
 });
 export type Interpretation = z.infer<typeof Interpretation>;
@@ -147,6 +166,7 @@ export const Template = z.object({
   icon: z.string(), // nombre de icono / modelo 3D
   description: z.string(),
   exampleBrief: z.string(), // ejemplo de encargo en lenguaje natural
+  groups: z.array(CriterionGroup).optional(),
   criteria: z.array(Criterion.omit({ origin: true })),
 });
 export type Template = z.infer<typeof Template>;
