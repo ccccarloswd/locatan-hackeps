@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { ArrowRight, Loader2, MapPinned, Search } from "lucide-react";
 import { TEMPLATES } from "@/domain/criteria/templates";
+import { Globe } from "@/components/map";
 
 const NAV = ["Cómo funciona", "Datos", "Para consultoras", "Ayuntamientos"];
 
@@ -25,11 +26,18 @@ export default function Home() {
       setSending(false);
       return setError(body.error ?? `Error ${res.status}`);
     }
+    sessionStorage.setItem(`intro-${body.id}`, "1"); // la carga empieza con el globo aunque el análisis ya esté hecho
     router.push(`/analysis/${body.id}`);
   }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0b0b0f] text-slate-100">
+      {/* Globo girando de fondo (mismo mapa base que el mapa de calor) */}
+      <div className="pointer-events-none absolute inset-x-0 top-[22%] h-[100vh] opacity-90">
+        <Globe zoom={2.3} lat={20} />
+      </div>
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,#0b0b0f_18%,rgba(11,11,15,0.6)_45%,rgba(11,11,15,0.15)_80%)]" />
+
       {/* Halos de color (paleta: azul del mapa + oro del 1.º) */}
       <div className="pointer-events-none drift-a absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-[#3987e5]/35 blur-[140px]" />
       <div className="pointer-events-none drift-b absolute -top-32 left-1/2 h-[420px] w-[420px] rounded-full bg-[#D4AF37]/20 blur-[140px]" />

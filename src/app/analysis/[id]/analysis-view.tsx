@@ -6,9 +6,9 @@
  *  - Al terminar: mapa 3D + panel. Si se elige una zona fuera del top, se pide su detalle a la API.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Columns3, Loader2, Sparkles, XCircle } from "lucide-react";
-import { HexAnalysisMap } from "@/components/map";
+import { Globe, HexAnalysisMap } from "@/components/map";
 import { CompareDialog } from "@/components/compare/compare-dialog";
 import { OpportunitiesView } from "@/components/opportunities/opportunities-view";
 import { SiteInspectorPanel } from "@/components/panel/site-inspector-panel";
@@ -22,7 +22,13 @@ const STATUS_ES: Record<string, string> = {
   explaining: "La IA está redactando por qué destacan los mejores sitios…",
 };
 
+const CATALONIA = { lng: 1.75, lat: 41.75, zoom: 6.6 };
+type Intro = "none" | "globe" | "flying" | "fading";
+
 export function AnalysisView({ id }: { id: string }) {
+  // Solo hay animación del globo si el análisis estaba en marcha al abrir la página
+  const [intro, setIntro] = useState<Intro>("none");
+  const onArrived = useCallback(() => setIntro("fading"), []);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -34,12 +40,20 @@ export function AnalysisView({ id }: { id: string }) {
   useEffect(() => {
     let stop = false;
     const t0 = Date.now();
+    let first = true;
     const tick = async () => {
       const res = await fetch(`/api/analysis/${id}`, { cache: "no-store" });
       if (stop) return;
       if (res.status === 404) return setNotFound(true);
       const a = (await res.json()) as Analysis;
       setAnalysis(a);
+      const working = a.status !== "done" && a.status !== "error";
+      const startGlobe = first && (working || sessionStorage.getItem(`intro-${id}`) === "1");
+      sessionStorage.removeItem(`intro-${id}`);
+      if (startGlobe) setIntro("globe");
+      // El mundo gira al menos 2 s antes del zoom, aunque el análisis termine antes (caché)
+      if (a.status === "done") setTimeout(() => setIntro((cur) => (cur === "globe" ? (a.mode === "business_search" ? "fading" : "flying") : cur)), Math.max(0, 2000 - (Date.now() - t0)));
+      first = false;
       setSeconds(Math.round((Date.now() - t0) / 1000));
       if (a.status !== "done" && a.status !== "error") setTimeout(tick, 1500);
     };
@@ -67,10 +81,8 @@ export function AnalysisView({ id }: { id: string }) {
   if (!analysis) return <Centered><Loader2 className="h-6 w-6 animate-spin text-emerald-400" /></Centered>;
 
   const running = analysis.status !== "done" && analysis.status !== "error";
-  if (running || analysis.status === "error") {
-    return (
-      <Centered>
-        <div className="w-full max-w-2xl">
+  const loadingCard = (
+    <div className={`w-full max-w-xl rounded-2xl border border-white/10 bg-slate-950/70 p-6 shadow-2xl backdrop-blur-xl transition-all duration-700 ${intro === "flying" ? "translate-y-4 opacity-0" : "opacity-100"}`}>
           <BackLink />
           <p className="mt-6 text-sm text-slate-400">“{analysis.brief}”</p>
           <h1 className="mt-4 flex items-center gap-2 text-xl font-semibold">
@@ -91,11 +103,25 @@ export function AnalysisView({ id }: { id: string }) {
             ))}
           </ol>
         </div>
-      </Centered>
-    );
-  }
+  );
 
-  if (analysis.mode === "business_search" && analysis.opportunities) return <OpportunitiesView analysis={analysis} />;
+  // Pantalla de carga: el mundo girando con la traza encima; al terminar, zoom a Cataluña y fundido al mapa
+  const globeLayer = intro !== "none" && (
+    <div
+      className={`fixed inset-0 z-40 bg-[#0b0b0f] transition-opacity duration-1000 ${intro === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      onTransitionEnd={() => intro === "fading" && setIntro("none")}
+    >
+      <div className="absolute inset-0">
+        <Globe target={intro === "flying" || intro === "fading" ? CATALONIA : null} onArrived={onArrived} />
+      </div>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,#0b0b0f_85%)]" />
+      <div className="absolute inset-0 flex items-end justify-center p-6 pb-12 sm:items-center sm:pb-6">{loadingCard}</div>
+    </div>
+  );
+
+  if (running || analysis.status === "error") return globeLayer || <Centered>{loadingCard}</Centered>;
+
+  if (analysis.mode === "business_search" && analysis.opportunities) return <>{<OpportunitiesView analysis={analysis} />}{globeLayer}</>;
 
   return (
     <main className="flex h-screen w-screen flex-col gap-3 overflow-hidden bg-slate-950 p-3 lg:flex-row">
@@ -112,6 +138,7 @@ export function AnalysisView({ id }: { id: string }) {
         )}
       </div>
       {comparing && <CompareDialog analysis={analysis} onClose={() => setComparing(false)} />}
+      {globeLayer}
       <div className="h-[45vh] w-full shrink-0 lg:h-full lg:w-[440px]">
         <SiteInspectorPanel analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} extraSite={extraSite} />
       </div>

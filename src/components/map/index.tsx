@@ -13,3 +13,5 @@ export const HexAnalysisMap = dynamic(
     ),
   }
 );
+/** Globo de fondo (portada y pantalla de carga). */
+export const Globe = dynamic(() => import("./globe"), { ssr: false, loading: () => null });
