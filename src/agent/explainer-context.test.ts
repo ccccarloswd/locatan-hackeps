@@ -36,7 +36,10 @@ describe("formatValue", () => {
     expect(formatValue(ok(643, "m"))).toBe("643 m");
     expect(formatValue(ok(2340, "m"))).toBe("2,3 km");
     expect(formatValue(ok(24.76, "MW"))).toBe("24,8 MW");
-    expect(formatValue(ok(12345, "EUR"))).toBe("12.345 EUR");
+    expect(formatValue(ok(12345, "EUR"))).toBe("12.345 €");
+    expect(formatValue(ok(4.5, "EUR/m2/month"))).toBe("4,5 €/m²/mes");
+    expect(formatValue(ok(52.5, "permille"))).toBe("52,5‰");
+    expect(formatValue(ok(8, "deg"))).toBe("8°");
   });
 });
 

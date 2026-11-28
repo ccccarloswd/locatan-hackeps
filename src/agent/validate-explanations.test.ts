@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SiteBrief } from "./explainer-context";
 import type { AiSiteExplanation } from "./explainer-schema";
-import { extractNumbers, validateExplanations } from "./validate-explanations";
+import { extractNumbers, stripKeys, validateExplanations } from "./validate-explanations";
 
 const brief: SiteBrief = {
   id: "h3-A", rank: 1, municipality: "Juneda", comarca: "Garrigues", score: 74.05, confidencePct: 100,
@@ -30,6 +30,14 @@ const good = (): AiSiteExplanation => ({
 describe("extractNumbers", () => {
   it("entiende el formato español y el inglés", () => {
     expect(extractNumbers("70.556 EUR, 2,3 km, 24.8 MW y 1.234,5 m")).toEqual([70556, 2.3, 24.8, 1234.5]);
+  });
+});
+
+describe("stripKeys", () => {
+  it("quita las claves técnicas entre corchetes del texto", () => {
+    expect(stripKeys("Vía rápida a 643 m [nearest_major_road_distance_m] y 24,8 MW [grid_capacity_available_mw].")).toBe(
+      "Vía rápida a 643 m y 24,8 MW.",
+    );
   });
 });
 

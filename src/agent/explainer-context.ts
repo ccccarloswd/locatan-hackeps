@@ -42,10 +42,28 @@ export function formatNumber(n: number): string {
   return r.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 }
 
+/** Unidades de Locatan (en inglés) -> como se leen en español. */
+const UNITS_ES: Record<string, string> = {
+  "EUR/m2/month": "€/m²/mes",
+  "EUR/m2": "€/m²",
+  "EUR/month": "€/mes",
+  EUR: "€",
+  "people/km2": "hab/km²",
+  people: "personas",
+  permille: "‰",
+  years: "años",
+  deg: "°",
+  "MJ/m2/year": "MJ/m²/año",
+  "mm/year": "mm/año",
+  "L/person/day": "L/persona/día",
+};
+export const unitEs = (unit: string | null) => (unit ? (UNITS_ES[unit] ?? unit) : "");
+
 export function formatValue(fv: FieldValue): string {
   if (typeof fv.value !== "number") return String(fv.value);
   if (fv.unit === "m" && fv.value >= 1000) return `${formatNumber(fv.value / 1000)} km`;
-  return `${formatNumber(fv.value)}${fv.unit ? " " + fv.unit : ""}`;
+  const u = unitEs(fv.unit);
+  return `${formatNumber(fv.value)}${u ? (u === "°" || u === "‰" ? "" : " ") + u : ""}`;
 }
 
 const MAX_STRENGTHS = 4;

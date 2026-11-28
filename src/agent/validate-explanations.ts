@@ -9,9 +9,8 @@ import type { SiteExplanation } from "../domain/criteria/types";
 import type { AiExplanations } from "./explainer-schema";
 import type { SiteBrief } from "./explainer-context";
 
-export type ExplanationsResult =
-  | { ok: true; explanations: Map<string, SiteExplanation> }
-  | { ok: false; errors: string[] };
+/** `explanations` lleva siempre las que están bien (aunque otras tengan errores). */
+export type ExplanationsResult = { ok: boolean; errors: string[]; explanations: Map<string, SiteExplanation> };
 
 /** Números que aparecen en un texto, en formato español ("70.556", "2,3", "24,8") o inglés ("24.8"). */
 export function extractNumbers(text: string): number[] {
@@ -70,12 +69,15 @@ export function validateExplanations(ai: AiExplanations, briefs: SiteBrief[], us
 
     if (!badCites.length && !invented.length)
       explanations.set(b.id, {
-        headline: e.headline,
-        strengths: e.strengths,
-        risks: e.risks,
-        text: e.text,
+        headline: stripKeys(e.headline),
+        strengths: e.strengths.map(stripKeys),
+        risks: e.risks.map(stripKeys),
+        text: stripKeys(e.text),
         citations: e.citedFields.map((f) => ({ field: f, source: facts.get(f)!.source ?? "Locatan", vintage: facts.get(f)!.vintage })),
       });
   }
-  return errors.length ? { ok: false, errors } : { ok: true, explanations };
+  return { ok: errors.length === 0, errors, explanations };
 }
+
+/** Quita las claves técnicas "[campo_clave]" que la IA deja en el texto. */
+export const stripKeys = (s: string) => s.replace(/\s*\[[a-z0-9_]+\]/g, "").replace(/\s+([.,;:])/g, "$1").trim();
