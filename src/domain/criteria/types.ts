@@ -75,6 +75,7 @@ export const Interpretation = z.object({
   businessType: z.string(), // "agrifood_processing"
   templateId: z.string().nullable(), // plantilla usada como punto de partida, si alguna
   region: z.string().nullable(), // "Lleida", "Catalunya"...
+  comarques: z.array(z.string()).optional(), // comarcas donde buscar ([] o ausente = toda Cataluña)
   assumptions: z.array(z.string()), // supuestos que la IA ha hecho
   clarifyingQuestions: z.array(z.string()), // lo que convendría preguntar al usuario
   groups: z.array(CriterionGroup).optional(), // grupos de métricas con su importancia
