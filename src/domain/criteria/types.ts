@@ -231,7 +231,7 @@ export const Opportunity = z.object({
 export type Opportunity = z.infer<typeof Opportunity>;
 
 export const Opportunities = z.object({
-  place: z.object({ name: z.string(), comarca: z.string().nullable(), kind: z.enum(["municipality", "comarca"]), zones: z.number(), lat: z.number(), lng: z.number() }),
+  place: z.object({ name: z.string(), comarca: z.string().nullable(), kind: z.enum(["municipality", "comarca", "address"]), zones: z.number(), lat: z.number(), lng: z.number() }),
   profileSummary: z.string(),
   traits: z.array(ZoneTrait),
   businesses: z.array(Opportunity),

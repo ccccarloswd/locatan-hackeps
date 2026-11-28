@@ -15,6 +15,7 @@ const topPct = (fitPct: number) => Math.max(1, 100 - fitPct);
 
 export function OpportunitiesView({ analysis }: { analysis: Analysis }) {
   const o = analysis.opportunities!;
+  const isAddress = o.place.kind === "address";
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0b0b0f] text-slate-100">
       <div className="pointer-events-none absolute -top-40 left-1/4 h-[480px] w-[620px] rounded-full bg-[#3987e5]/25 blur-[140px]" />
@@ -30,11 +31,11 @@ export function OpportunitiesView({ analysis }: { analysis: Analysis }) {
             <Store className="h-4 w-4" /> Oportunidades de negocio
           </p>
           <h1 className="mt-2 text-4xl font-medium tracking-tight lg:text-5xl">
-            Qué montar en <span className="bg-gradient-to-r from-[#86b6ef] via-[#cde2fb] to-[#D4AF37] bg-clip-text text-transparent">{o.place.name}</span>
+            {isAddress ? "Qué montar en tu terreno de" : "Qué montar en"} <span className="bg-gradient-to-r from-[#86b6ef] via-[#cde2fb] to-[#D4AF37] bg-clip-text text-transparent">{isAddress ? o.place.name.split(",")[0] : o.place.name}</span>
           </h1>
           <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-400">
-            <MapPin className="h-4 w-4" /> {o.place.kind === "municipality" ? `${o.place.comarca ?? ""} · ` : "Comarca · "}
-            {o.place.zones} zonas analizadas · comparado con {o.businesses[0]?.of.toLocaleString("es-ES")} zonas de Cataluña
+            <MapPin className="h-4 w-4" />{" "}
+            {isAddress ? `${o.place.name} · datos de su zona (~5 km²)` : `${o.place.kind === "municipality" ? o.place.comarca ?? "" : "Comarca"} · ${o.place.zones} zonas analizadas`} · comparado con {o.businesses[0]?.of.toLocaleString("es-ES")} zonas de Cataluña
           </p>
           <p className="mt-4 max-w-3xl text-slate-300">{o.profileSummary}</p>
           <p className="mt-2 text-xs text-slate-500">«{analysis.brief}»</p>
@@ -43,7 +44,7 @@ export function OpportunitiesView({ analysis }: { analysis: Analysis }) {
         <div className="mt-10 grid gap-8 lg:grid-cols-[300px_1fr]">
           {/* Perfil del lugar */}
           <aside>
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">En qué destaca frente a Cataluña</h2>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{isAddress ? "Ventajas y desventajas de tu terreno" : "En qué destaca frente a Cataluña"}</h2>
             <ul className="space-y-3">
               {o.traits.map((t) => (
                 <li key={t.field} className="text-sm">

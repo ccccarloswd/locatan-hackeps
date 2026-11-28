@@ -38,6 +38,8 @@ export type SiteBrief = {
 
 /** Número con coma decimal y sin decimales inútiles. */
 export function formatNumber(n: number): string {
+  // Valores pequeños pero no nulos (p. ej. 0,004 m de inundación): no redondear a 0
+  if (n !== 0 && Math.abs(n) < 0.1) return n.toLocaleString("es-ES", { maximumSignificantDigits: 1 });
   const r = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10;
   return r.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 }

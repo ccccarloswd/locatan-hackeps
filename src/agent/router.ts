@@ -14,18 +14,20 @@ Clasifica la petición de un usuario de una consultora de implantación de negoc
 - "site_search": describe un negocio o proyecto y quiere saber DÓNDE ubicarlo.
 - "business_search": ya tiene un lugar (municipio, comarca, terreno, local) y pregunta QUÉ negocio le conviene montar allí.
 "place": el nombre del municipio o comarca que menciona, tal cual (sin "en", "de"); null si no menciona ninguno.
+"address": si da una dirección concreta (calle, número, polígono, carretera...), la dirección completa con el municipio; si no, null.
 `.trim();
 
 const AiRoute = z.object({
   mode: z.enum(["site_search", "business_search"]),
   place: z.string().nullable().describe("Municipio o comarca mencionado, o null"),
+  address: z.string().nullable().describe("Dirección concreta con municipio, o null"),
 });
 
-export type Route = { mode: AnalysisMode; place: string | null; cached?: boolean };
+export type Route = { mode: AnalysisMode; place: string | null; address?: string | null; cached?: boolean };
 
 export async function routeBrief(brief: string, opts: { model?: string } = {}): Promise<Route> {
   const model = opts.model ?? AGENT_MODEL;
-  const key = aiCacheKey("route", [normalizeBrief(brief), model, INSTRUCTIONS]);
+  const key = aiCacheKey("route2", [normalizeBrief(brief), model, INSTRUCTIONS]);
   const hit = readAiCache<Route>(key);
   if (hit) return { ...hit, cached: true };
   const agent = new Agent({ id: "router", name: "Enrutador", instructions: INSTRUCTIONS, model });

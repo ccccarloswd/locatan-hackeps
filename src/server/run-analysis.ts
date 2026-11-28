@@ -90,9 +90,9 @@ export async function runAnalysis(id: string): Promise<Analysis> {
     const route = await routeBrief(a.brief);
     a.mode = route.mode;
     if (route.mode === "business_search") {
-      trace("thought", `Modo inverso: qué negocios encajan en ${route.place ?? "el lugar indicado"}`, { detail: `Modelo ${AGENT_MODEL}` });
+      trace("thought", `Modo inverso: qué negocios encajan en ${route.address ?? route.place ?? "el lugar indicado"}`, { detail: `Modelo ${AGENT_MODEL}` });
       a.status = "scoring";
-      const o = await findOpportunities(a.brief, route.place, catalonia.zones);
+      const o = await findOpportunities(a.brief, { place: route.place, address: route.address, h3Res: catalonia.h3Res }, catalonia.zones);
       a.opportunities = o.opportunities;
       a.interpretation = { ...EMPTY_INTERPRETATION, summary: `Negocios para ${o.opportunities.place.name}`, region: o.opportunities.place.name };
       trace("message", `${o.opportunities.businesses.length} negocios comparados con ${catalonia.zones.length} zonas de Cataluña`, { detail: o.cached ? "reutilizado" : `${(o.ms / 1000).toFixed(1)} s` });

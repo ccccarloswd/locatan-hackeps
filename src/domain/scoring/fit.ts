@@ -16,7 +16,7 @@ export function numeric(fv: FieldValue | undefined, field: string): number | nul
   return v?.status === "ok" && typeof v.value === "number" && Number.isFinite(v.value) ? v.value : null;
 }
 
-export type ProfileItem = { field: string; mean: number; percentile: number; unit: string | null };
+export type ProfileItem = { field: string; mean: number; percentile: number; higherPct: number; mid: number; unit: string | null };
 
 /** Media del lugar en cada campo numérico y % de zonas de Cataluña con un valor menor. Ordenado por lo distintivo. */
 export function zoneProfile(place: BaseSite[], all: BaseSite[], fields: string[]): ProfileItem[] {
@@ -28,9 +28,11 @@ export function zoneProfile(place: BaseSite[], all: BaseSite[], fields: string[]
       const mean = mine.reduce((a, b) => a + b, 0) / mine.length;
       const lower = every.filter((x) => x < mean).length, equal = every.filter((x) => x === mean).length;
       const unit = place.map((z) => z.values[f]?.unit).find(Boolean) ?? null;
-      return [{ field: f, mean, percentile: Math.round(((lower + equal / 2) / every.length) * 100), unit }];
+      const n = every.length;
+      // percentile = % de zonas con un valor ESTRICTAMENTE menor; higherPct = estrictamente mayor (los empates no cuentan)
+      return [{ field: f, mean, percentile: Math.round((lower / n) * 100), higherPct: Math.round(((n - lower - equal) / n) * 100), mid: ((lower + equal / 2) / n) * 100, unit }];
     })
-    .sort((a, b) => Math.abs(b.percentile - 50) - Math.abs(a.percentile - 50));
+    .sort((a, b) => Math.abs(b.mid - 50) - Math.abs(a.mid - 50));
 }
 
 export type FitMetric = { field: string; direction: Direction; importance: Importance };
