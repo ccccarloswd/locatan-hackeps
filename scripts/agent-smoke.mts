@@ -6,8 +6,9 @@
 import { Agent } from "@mastra/core/agent";
 import { createLocatanMcp, getFreeLocatanTools } from "../src/agent/locatan-mcp.ts";
 import { locatanFetchTool } from "../src/agent/tools/locatan-fetch.ts";
+import { AGENT_MODEL } from "../src/agent/model.ts";
 
-const MODEL = process.env.AGENT_MODEL ?? "google/gemini-3.8-flash";
+const MODEL = AGENT_MODEL;
 
 const mcp = createLocatanMcp();
 let tools: Record<string, any> = {};

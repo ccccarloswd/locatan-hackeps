@@ -117,7 +117,7 @@ docs/locatan-fields.json        catálogo público de 274 campos de Locatan
 
 ## 6. IA (Gemini vía Mastra)
 
-- Modelo: `google/gemini-3.8-flash` (formato del router de Mastra, sin importar provider). Clave: `GOOGLE_GENERATIVE_AI_API_KEY`. `gemini-2.5-*` ya no está disponible para cuentas nuevas.
+- Modelo: `google/gemini-flash-lite-latest` (constante en `src/agent/model.ts`, cambiable con `AGENT_MODEL`). `gemini-3.8-flash` estaba saturado (503) y `gemini-3.1-pro` no tiene cuota gratuita. Clave: `GOOGLE_GENERATIVE_AI_API_KEY`. `gemini-2.5-*` ya no está disponible para cuentas nuevas.
 - Gemini dio 503 (saturado) el 28/11 → **la búsqueda y la puntuación NO dependen del LLM**; la IA interpreta, explica y conversa. Si falla, la app debe seguir funcionando (mocks / criterios de plantilla).
 - Herramientas Mastra: `createTool({ id, description, inputSchema, execute })`. Salida estructurada con Zod (`Interpretation`). Docs locales: `node_modules/@mastra/core/dist/docs/`.
 

@@ -10,7 +10,8 @@
     "smoke:agent": "tsx --env-file=.env.local scripts/agent-smoke.mts",
     "sample:fetch": "tsx --env-file=.env.local scripts/fetch-sample.mts",
     "sample:mocks": "tsx scripts/build-mocks.mts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke:locatan": "tsx --env-file=.env.local scripts/locatan-smoke.mts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",
