@@ -56,6 +56,41 @@ function SavingsDetail({ savings, siteId }: { savings: Savings; siteId: string }
   );
 }
 
+/** Tarjeta principal: ahorro del top 3 frente a la decisión media. */
+function SavingsHero({ savings, sites, onSelect }: { savings: Savings; sites: Site[]; onSelect: (id: string) => void }) {
+  const best = Math.max(...savings.sites.map((x) => x.totalPct));
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#D4AF37]/20 via-[#D4AF37]/5 to-transparent p-4">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#D4AF37]/25 blur-3xl" />
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#f0d77a]">
+        <PiggyBank className="h-4 w-4" /> Ahorro anual estimado
+      </p>
+      <p className="mt-1 text-4xl font-bold leading-none text-white">
+        hasta <span className="text-[#f0d77a]">{pct(best)}</span>
+      </p>
+      <p className="mt-1.5 text-xs text-slate-300">
+        menos coste operativo que la decisión media de un empresario (puestos {savings.baselineFrom}-{savings.baselineTo} del ranking)
+      </p>
+      <div className="mt-3 space-y-1.5">
+        {savings.sites.map((x) => {
+          const s = sites.find((y) => y.id === x.siteId);
+          return (
+            <button key={x.siteId} type="button" onClick={() => onSelect(x.siteId)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left transition hover:bg-white/5">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold text-slate-950" style={{ background: rgbCss(pillarRgb(x.rank)) }}>{x.rank}</span>
+              <span className="w-28 truncate text-xs text-slate-200">{s?.municipality}</span>
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full rounded-full bg-[#D4AF37]" style={{ width: `${(x.totalPct / best) * 100}%` }} />
+              </span>
+              <span className="w-12 text-right text-sm font-bold text-white">{pct(x.totalPct)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[10px] text-slate-500">Estimación orientativa: la IA pondera el impacto de cada métrica en el coste de este negocio.</p>
+    </section>
+  );
+}
+
 function valueText(fv: FieldValue | undefined): string {
   if (!fv) return "—";
   if (fv.status !== "ok") return fv.status === "absent" ? "Sin dato" : fv.status === "out_of_coverage" ? "Fuera de cobertura" : "No disponible";
@@ -92,6 +127,14 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
                   {site.rank !== null && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400">#{site.rank}</span>}
                 </div>
                 <p className="text-xs text-slate-400">{site.comarca}</p>
+                {(() => {
+                  const sv = analysis.savings?.sites.find((x) => x.siteId === site.id);
+                  return sv ? (
+                    <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-3 py-1 text-sm font-bold text-slate-950">
+                      <PiggyBank className="h-4 w-4" /> −{pct(sv.totalPct)} de coste anual
+                    </p>
+                  ) : null;
+                })()}
               </div>
               {site.excludedBy.length === 0 ? (
                 <div className="text-right">
@@ -124,6 +167,9 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
       <div className="flex-1 space-y-5 overflow-y-auto p-4">
         {!site ? (
           <>
+            {analysis.savings && analysis.savings.sites.length > 0 && (
+              <SavingsHero savings={analysis.savings} sites={ranked} onSelect={onSelectSite} />
+            )}
             {/* Lo que ha entendido la IA */}
             <section>
               <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">

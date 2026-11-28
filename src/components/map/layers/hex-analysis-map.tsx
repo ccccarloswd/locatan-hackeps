@@ -390,6 +390,10 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
                     <span className="rounded-full px-1.5 text-[10px] font-bold text-slate-950" style={{ background: `rgb(${pillarRgb(s.rank).join(",")})` }}>#{s.rank}</span>
                     <span>{s.municipality}</span>
                     <span className="opacity-60">{s.score.toFixed(1)}</span>
+                    {(() => {
+                      const sv = analysis.savings?.sites.find((x) => x.siteId === s.id);
+                      return sv ? <span className="rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold text-slate-950">−{sv.totalPct.toLocaleString("es-ES")} % costes</span> : null;
+                    })()}
                   </div>
                   <div className={`h-4 w-0.5 ${isSel ? "bg-sky-500" : "bg-slate-500/80"}`} />
                 </button>
