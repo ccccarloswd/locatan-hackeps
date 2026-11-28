@@ -34,6 +34,8 @@ export interface HexAnalysisMapProps {
   analysis: Analysis;
   selectedSiteId: string | null;
   onSelectSite: (siteId: string | null) => void;
+  /** Se llama una vez cuando el mapa y sus capas ya están pintados (para la transición desde el globo). */
+  onReady?: () => void;
 }
 
 const BASEMAPS: Record<MapTheme, string> = {
@@ -74,10 +76,10 @@ function DeckGLOverlay(props: MapboxOverlayProps) {
   return null;
 }
 
-export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAnalysisMapProps) {
+export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite, onReady }: HexAnalysisMapProps) {
   const mapRef = useRef<MapRef | null>(null);
   const [hovered, setHovered] = useState<{ cell: MapCell; x: number; y: number } | null>(null);
-  const [is3D, setIs3D] = useState(true);
+  const [is3D, setIs3D] = useState(false); // 2D por defecto: continúa la vista cenital del globo
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [theme, setTheme] = useState<MapTheme>("dark");
   const [spin, setSpin] = useState(0);
@@ -155,7 +157,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
     const src = pool.length ? pool : cells;
     const lat = src.length ? src.reduce((a, c) => a + c.lat, 0) / src.length : 41.7;
     const lng = src.length ? src.reduce((a, c) => a + c.lng, 0) / src.length : 1.5;
-    return { latitude: lat, longitude: lng, zoom: src.length > 2000 ? 8.4 : 9, ...CAMERA_3D };
+    return { latitude: lat, longitude: lng, zoom: src.length > 2000 ? 8.4 : 9, pitch: 0, bearing: 0 };
   }, [cells]);
 
   // Vuelo al sitio seleccionado
@@ -333,6 +335,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         onLoad={(e) => {
           const map = e.target;
           styleLabels(map, theme === "light");
+          map.once("idle", () => onReady?.());
         }}
       >
         {heat && (

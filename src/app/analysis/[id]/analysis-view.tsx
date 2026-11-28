@@ -6,8 +6,8 @@
  *  - Al terminar: mapa 3D + panel. Si se elige una zona fuera del top, se pide su detalle a la API.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, Columns3, Loader2, Sparkles, XCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Columns3, Loader2, XCircle } from "lucide-react";
 import { Globe, HexAnalysisMap } from "@/components/map";
 import { CompareDialog } from "@/components/compare/compare-dialog";
 import { OpportunitiesView } from "@/components/opportunities/opportunities-view";
@@ -22,13 +22,15 @@ const STATUS_ES: Record<string, string> = {
   explaining: "La IA está redactando por qué destacan los mejores sitios…",
 };
 
-const CATALONIA = { lng: 1.75, lat: 41.75, zoom: 6.6 };
 type Intro = "none" | "globe" | "flying" | "fading";
 
 export function AnalysisView({ id }: { id: string }) {
   // Solo hay animación del globo si el análisis estaba en marcha al abrir la página
   const [intro, setIntro] = useState<Intro>("none");
   const onArrived = useCallback(() => setIntro("fading"), []);
+  const [mapReady, setMapReady] = useState(false);
+  const [minTimeDone, setMinTimeDone] = useState(false);
+  const onMapReady = useCallback(() => setMapReady(true), []);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function AnalysisView({ id }: { id: string }) {
       sessionStorage.removeItem(`intro-${id}`);
       if (startGlobe) setIntro("globe");
       // El mundo gira al menos 2 s antes del zoom, aunque el análisis termine antes (caché)
-      if (a.status === "done") setTimeout(() => setIntro((cur) => (cur === "globe" ? (a.mode === "business_search" ? "fading" : "flying") : cur)), Math.max(0, 2000 - (Date.now() - t0)));
+      if (a.status === "done") setTimeout(() => setMinTimeDone(true), Math.max(0, 2000 - (Date.now() - t0)));
       first = false;
       setSeconds(Math.round((Date.now() - t0) / 1000));
       if (a.status !== "done" && a.status !== "error") setTimeout(tick, 1500);
@@ -62,6 +64,18 @@ export function AnalysisView({ id }: { id: string }) {
       stop = true;
     };
   }, [id]);
+
+  // Destino del vuelo = vista inicial del mapa de calor (centro de las zonas válidas), para que el cambio no se note
+  const globeTarget = useMemo(() => {
+    const cells = (analysis?.mapCells ?? []).filter((c) => !c.excluded);
+    if (!cells.length) return { lng: 1.75, lat: 41.75, zoom: 7 };
+    return { lng: cells.reduce((a, c) => a + c.lng, 0) / cells.length, lat: cells.reduce((a, c) => a + c.lat, 0) / cells.length, zoom: cells.length > 2000 ? 8.4 : 9 };
+  }, [analysis?.mapCells]);
+
+  // Fase real de la intro: el zoom empieza cuando el análisis ha terminado, el globo ha girado un mínimo
+  // y el mapa de calor ya está pintado debajo (en modo inverso, fundido directo)
+  const ready = intro === "globe" && minTimeDone && analysis?.status === "done" && (analysis.mode === "business_search" || mapReady);
+  const phase: Intro = ready ? (analysis!.mode === "business_search" ? "fading" : "flying") : intro;
 
   // Detalle de una zona que no está en el top
   useEffect(() => {
@@ -81,41 +95,40 @@ export function AnalysisView({ id }: { id: string }) {
   if (!analysis) return <Centered><Loader2 className="h-6 w-6 animate-spin text-emerald-400" /></Centered>;
 
   const running = analysis.status !== "done" && analysis.status !== "error";
+  const last = analysis.agentTrace.at(-1);
+  const failed = analysis.status === "error";
+  // Discreto: el protagonista es el globo. Una sola línea con el paso actual (el error sí se muestra entero).
   const loadingCard = (
-    <div className={`w-full max-w-xl rounded-2xl border border-white/10 bg-slate-950/70 p-6 shadow-2xl backdrop-blur-xl transition-all duration-700 ${intro === "flying" ? "translate-y-4 opacity-0" : "opacity-100"}`}>
-          <BackLink />
-          <p className="mt-6 text-sm text-slate-400">“{analysis.brief}”</p>
-          <h1 className="mt-4 flex items-center gap-2 text-xl font-semibold">
-            {analysis.status === "error" ? <XCircle className="h-5 w-5 text-red-400" /> : <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />}
-            {analysis.status === "error" ? "No se ha podido completar el análisis" : STATUS_ES[analysis.status]}
-            {running && <span className="text-sm font-normal text-slate-500">{seconds}s</span>}
-          </h1>
-          {analysis.error && <p className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{analysis.error}</p>}
-          <ol className="mt-6 space-y-2.5">
-            {analysis.agentTrace.map((s, i) => (
-              <li key={i} className="flex gap-2.5 text-sm animate-in fade-in slide-in-from-bottom-1">
-                {s.type === "thought" ? <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />}
-                <span>
-                  {s.title}
-                  {s.detail && <span className="block text-xs text-slate-500">{s.detail}</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
+    <div
+      className={`flex max-w-xl flex-col items-center text-center transition-all duration-700 ${phase === "flying" || phase === "fading" ? "translate-y-3 opacity-0" : "opacity-100"}`}
+    >
+      <div className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-slate-950/50 px-4 py-2 text-sm text-slate-200 backdrop-blur-md">
+        {failed ? <XCircle className="h-4 w-4 text-red-400" /> : <Loader2 className="h-4 w-4 animate-spin text-[#6da7ec]" />}
+        <span key={analysis.agentTrace.length} className="animate-in fade-in">{failed ? "No se ha podido completar el análisis" : last?.title ?? STATUS_ES[analysis.status]}</span>
+        {running && <span className="text-xs text-slate-500">{seconds}s</span>}
+      </div>
+      <p className="mt-2 line-clamp-1 max-w-md text-xs text-slate-500">“{analysis.brief}”</p>
+      {failed && (
+        <>
+          <p className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{analysis.error}</p>
+          <div className="mt-3"><BackLink /></div>
+        </>
+      )}
+    </div>
   );
 
   // Pantalla de carga: el mundo girando con la traza encima; al terminar, zoom a Cataluña y fundido al mapa
-  const globeLayer = intro !== "none" && (
+  const globeLayer = phase !== "none" && (
     <div
-      className={`fixed inset-0 z-40 bg-[#0b0b0f] transition-opacity duration-1000 ${intro === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
-      onTransitionEnd={() => intro === "fading" && setIntro("none")}
+      className={`fixed inset-0 z-40 bg-[#0b0b0f] transition-opacity duration-1000 ${phase === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      onTransitionEnd={(e) => e.target === e.currentTarget && phase === "fading" && setIntro("none")}
     >
       <div className="absolute inset-0">
-        <Globe target={intro === "flying" || intro === "fading" ? CATALONIA : null} onArrived={onArrived} />
+        <Globe target={(phase === "flying" || phase === "fading") && analysis.mode !== "business_search" ? globeTarget : null} onArrived={onArrived} />
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,#0b0b0f_85%)]" />
-      <div className="absolute inset-0 flex items-end justify-center p-6 pb-12 sm:items-center sm:pb-6">{loadingCard}</div>
+      <div className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(57,135,229,0.22),transparent_42%)] mix-blend-screen transition-opacity duration-1000 ${phase === "globe" ? "opacity-100" : "opacity-0"}`} />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,#0b0b0f_90%)]" />
+      <div className="absolute inset-x-0 bottom-10 flex justify-center px-6">{loadingCard}</div>
     </div>
   );
 
@@ -126,7 +139,7 @@ export function AnalysisView({ id }: { id: string }) {
   return (
     <main className="flex h-screen w-screen flex-col gap-3 overflow-hidden bg-slate-950 p-3 lg:flex-row">
       <div className="relative h-[55vh] flex-1 lg:h-full">
-        <HexAnalysisMap analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} />
+        <HexAnalysisMap analysis={analysis} selectedSiteId={selectedId} onSelectSite={setSelectedId} onReady={onMapReady} />
         {analysis.sites.length >= 2 && (
           <button
             type="button"
