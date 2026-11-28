@@ -261,6 +261,7 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
       // 2. Columnas 3D del top 10 (altura = puntuación)
       ...[1, 2, 3, null].map((r) => new ColumnLayer<Site>({
         id: `top-columns-${r ?? "rest"}`,
+        visible: is3D,
         data: columns.filter((c) => (r === null ? (c.rank ?? 99) > 3 : c.rank === r)),
         diskResolution: 6,
         radius: 420 * markerScale * rankSize(r),
@@ -276,6 +277,25 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         onHover,
         onClick,
       })),
+
+      // 2b. Vista 2D (cenital): círculos con borde blanco, tamaño por puesto, legibles desde arriba
+      new ScatterplotLayer<Site>({
+        id: "top-dots-2d",
+        visible: !is3D,
+        data: columns,
+        getPosition: (s) => [s.lng, s.lat],
+        radiusUnits: "pixels",
+        getRadius: (s) => 9 * rankSize(s.rank) * (s.id === selectedSiteId ? 1.3 : 1),
+        getFillColor: (s) => [...pillarRgb(s.rank), 255] as RGBA,
+        stroked: true,
+        getLineColor: (s) => (s.id === selectedSiteId ? [14, 165, 233, 255] : [255, 255, 255, 255]),
+        lineWidthUnits: "pixels",
+        getLineWidth: 2.5,
+        pickable: true,
+        onHover,
+        onClick,
+        updateTriggers: { getRadius: [selectedSiteId], getLineColor: [selectedSiteId] },
+      }),
 
       // 3. Balizas giratorias sobre el top 5 y el seleccionado
       new SimpleMeshLayer<Site>({
@@ -350,11 +370,10 @@ export function HexAnalysisMap({ analysis, selectedSiteId, onSelectSite }: HexAn
         )}
         <DeckGLOverlay layers={layers} />
 
-        {is3D &&
-          labels.map((s) => {
+        {labels.map((s) => {
             const isSel = s.id === selectedSiteId;
             return (
-              <Marker key={s.id} longitude={s.lng} latitude={s.lat} anchor="bottom" offset={[0, -58]}>
+              <Marker key={s.id} longitude={s.lng} latitude={s.lat} anchor="bottom" offset={[0, is3D ? -58 : -14]}>
                 <button
                   type="button"
                   onClick={(e) => {
