@@ -6,7 +6,7 @@
  *  - Con selección: nota, explicación de la IA, puntos fuertes/riesgos, nota por criterio, avisos y todos los datos con su fuente.
  */
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, ArrowLeft, Award, CheckCircle2, Database, PiggyBank, Search, Sparkles, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Award, CheckCircle2, Database, PiggyBank, Search, Sparkles } from "lucide-react";
 import type { Analysis, Criterion, FieldValue, Savings, Site } from "@/domain/criteria/types";
 import { groupLabel } from "@/domain/criteria/groups";
 import { formatValue } from "@/agent/explainer-context";
@@ -20,8 +20,6 @@ export interface SiteInspectorPanelProps {
   extraSite?: Site | null;
 }
 
-const IMPORTANCE_ES: Record<string, string> = { critical: "Crítica", high: "Alta", medium: "Media", low: "Baja" };
-const IMPORTANCE_DOT: Record<string, string> = { critical: "bg-emerald-500", high: "bg-emerald-400", medium: "bg-amber-400", low: "bg-slate-400" };
 
 // Nota por criterio = magnitud -> un solo tono (azul de la rampa); el texto va en tinta neutra
 const SCORE_BAR = "bg-[#3987e5]";
@@ -108,7 +106,6 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
   );
   const criteriaById = useMemo(() => new Map<string, Criterion>(it.criteria.map((c) => [c.id, c])), [it.criteria]);
   const metrics = it.criteria.filter((c) => c.kind === "soft");
-  const constraints = it.criteria.filter((c) => c.kind === "hard");
   const scoredFields = new Set(it.criteria.map((c) => c.field));
 
   return (
@@ -170,48 +167,9 @@ export function SiteInspectorPanel({ analysis, selectedSiteId, onSelectSite, ext
             {analysis.savings && analysis.savings.sites.length > 0 && (
               <SavingsHero savings={analysis.savings} sites={ranked} onSelect={onSelectSite} />
             )}
-            {/* Lo que ha entendido la IA */}
-            <section>
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                <Sparkles className="h-3.5 w-3.5 text-sky-400" /> Lo que ha entendido la IA
-              </h3>
-              <div className="space-y-1.5">
-                {(it.groups ?? []).map((g) => (
-                  <details key={g.id} className="group rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-sm">
-                      <span className="flex items-center gap-2">
-                        <span className={`h-2 w-2 rounded-full ${IMPORTANCE_DOT[g.importance]}`} />
-                        {g.label}
-                      </span>
-                      <span className="text-[11px] text-slate-400">{IMPORTANCE_ES[g.importance]}</span>
-                    </summary>
-                    <p className="mt-1.5 text-xs text-slate-400">{g.rationale}</p>
-                    <ul className="mt-1.5 space-y-0.5 text-xs text-slate-300">
-                      {metrics.filter((m) => m.group === g.id).map((m) => (
-                        <li key={m.id}>· {m.label} <span className="text-slate-500">({m.direction === "lower_better" ? "menos es mejor" : "más es mejor"})</span></li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </div>
-              {constraints.length > 0 && (
-                <ul className="mt-2 space-y-1 text-xs">
-                  {constraints.map((c) => (
-                    <li key={c.id} className="flex gap-1.5" title={c.rationale}>
-                      {c.severity === "warn" ? <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />}
-                      <span>
-                        <span className="font-medium">{c.severity === "warn" ? "Aviso" : "Requisito"}:</span> {c.label}
-                        {analysis.stats.exclusionsByCriterion?.[c.id] ? <span className="text-slate-500"> · descarta {analysis.stats.exclusionsByCriterion[c.id]} zonas</span> : null}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
             {/* Ranking */}
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Mejores emplazamientos</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Top 10 emplazamientos</h3>
               {ranked.length === 0 && <p className="text-sm text-slate-400">Ninguna zona cumple los requisitos.</p>}
               <div className="space-y-2">
                 {ranked.slice(0, 10).map((s) => (
