@@ -76,7 +76,7 @@ const cacheMtime = () => (existsSync(DEFAULT_CACHE_FILE) ? statSync(DEFAULT_CACH
 export function getCatalonia(opts: { reload?: boolean } = {}): CataloniaDataset {
   const current = g.__catalonia;
   const mtime = cacheMtime();
-  const stale = current && mtime > current.cacheMtime && Date.now() - Date.parse(current.loadedAt) > RELOAD_EVERY_MS;
+  const stale = current && mtime > (current.cacheMtime ?? 0) && Date.now() - Date.parse(current.loadedAt) > RELOAD_EVERY_MS;
   if (!current || opts.reload || stale) g.__catalonia = { ...loadCatalonia(), cacheMtime: mtime };
   return g.__catalonia!;
 }

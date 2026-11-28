@@ -20,10 +20,13 @@ import { EXPLAIN_TOP, explainSites } from "../agent/explainer";
 import { interpretProposal, InterpreterError } from "../agent/interpreter";
 import { AGENT_MODEL } from "../agent/model";
 import type { AgentStep, Analysis, Interpretation, MapCell, Site } from "../domain/criteria/types";
+import { pickSpreadTop } from "../domain/scoring/diversify";
 import { scoreSites } from "../domain/scoring/score";
 import { getCatalonia } from "../lib/locatan/dataset";
 
 export const TOP_N = 20;
+/** Distancia mínima entre los sitios del top (km). */
+export const MIN_SPREAD_KM = 10;
 const DIR = path.join(process.cwd(), ".cache", "analyses");
 
 type Entry = { analysis: Analysis; allSites: Site[] };
@@ -105,9 +108,11 @@ export async function runAnalysis(id: string): Promise<Analysis> {
 
     // 4. Resultado
     entry.allSites = sites;
-    a.sites = sites.filter((s) => s.rank !== null && s.rank <= TOP_N);
+    // Top con zonas SEPARADAS (≥ MIN_SPREAD_KM entre sí): muchos pilares juntos pierden efecto
+    a.sites = pickSpreadTop(sites, TOP_N, MIN_SPREAD_KM);
+    const topRank = new Map(a.sites.map((s) => [s.id, s.rank]));
     a.mapCells = sites.map(
-      (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, municipality: s.municipality, score: s.score, percentile: s.percentile ?? null, rank: s.rank, excluded: s.excludedBy.length > 0 }),
+      (s): MapCell => ({ id: s.id, lat: s.lat, lng: s.lng, municipality: s.municipality, score: s.score, percentile: s.percentile ?? null, rank: topRank.get(s.id) ?? null, excluded: s.excludedBy.length > 0 }),
     );
     a.stats = { candidates: sites.length, excluded, exclusionsByCriterion, locatanCalls: 0, costEurCents: 0 };
 
