@@ -21,6 +21,10 @@ describe("interpretAbsent", () => {
     expect(interpretAbsent("distance_to_nearest_seveso_m", absent)).toMatchObject({ status: "ok", value: 10_000 });
   });
 
+  it("costa absent -> 100 km (interior profundo: el requisito 'cerca de la costa' lo descarta)", () => {
+    expect(interpretAbsent("coast_distance_m", absent)).toMatchObject({ status: "ok", value: 100_000 });
+  });
+
   it("no toca otros campos ni otros estados", () => {
     expect(interpretAbsent("wildfire_risk_class", absent)).toBe(absent);
     const failed = { ...absent, status: "failed" as const };

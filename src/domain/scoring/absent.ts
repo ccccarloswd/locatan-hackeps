@@ -18,6 +18,12 @@ const ABSENT_MEANING: { match: (field: string) => boolean; value: number | strin
     note: "Celda seca en el mapa de inundación (no prueba que sea imposible inundarse)",
   },
   {
+    // "absent: the nearest coastline is more than 100 km away"
+    match: (f) => f === "coast_distance_m",
+    value: 100_000,
+    note: "Costa a más de 100 km (se cuenta como 100 km)",
+  },
+  {
     // "absent = no register establishment within 10 km"
     match: (f) => f === "distance_to_nearest_seveso_m",
     value: 10_000,
