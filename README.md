@@ -31,30 +31,31 @@ El enunciado de Locatan ya sugiere "ubicar placas solares o centros de datos". *
 
 ---
 
-## 2. Funcionalidades
+## 2. Funcionalidades (estado a 29/11)
 
-| # | Funcionalidad | Ruta / carpeta | Prioridad |
+| # | Funcionalidad | Dónde | Estado |
 |---|---|---|---|
-| F1 | **Encargo → criterios (IA):** el usuario escribe; el agente devuelve una `Interpretation` (tipo de negocio, supuestos, preguntas, criterios con `rationale`). Criterios editables con sliders. Plantillas = conocimiento previo opcional | `/new`, `src/agent` | Imprescindible |
-| F2 | **Búsqueda en dos fases:** cuadrícula H3 sobre la región → `fetch/batch` de Locatan → filtros (hard) → puntuación (soft) | `src/domain/screening`, `src/domain/scoring`, `/api/analysis` | Imprescindible |
-| F3 | **Mapa + ranking explicado:** hexágonos rojo→verde, top N, desglose por criterio, "por qué este sitio" redactado por la IA con citas; datos ausentes = "desconocido", nunca 0 | `/analysis/[id]`, `src/components/map`, `src/components/analysis` | Imprescindible |
-| F4 | **Comparador** de 2–4 sitios lado a lado | `/analysis/[id]/compare` | Si da tiempo |
-| F5 | **Dossier PDF** con todas las fuentes, año, licencia y confianza | `/analysis/[id]/report`, `src/report` | Imprescindible |
-| F6 | **Chat de seguimiento:** "prioriza la red eléctrica", "descarta X" → el agente recalcula | panel en `/analysis/[id]`, `src/components/chat`, `/api/agent` | Si da tiempo |
-| F7 | **Modo inverso (ayuntamientos):** "¿para qué negocios es bueno mi municipio?" | `/municipality/[id]` | Extra |
+| F1 | **Propuesta → criterios (IA):** Gemini interpreta el texto y devuelve 7 grupos de criterios con importancia, requisitos (`exclude`) y avisos (`warn`). Un validador corrige y limita a la IA | `src/agent/interpreter*`, `validate-interpretation.ts` | ✅ |
+| F2 | **Puntuación de TODA Cataluña:** 6.345 zonas H3 (res 7, ~5 km²) × 86 datos precalculados de Locatan. Percentiles, pesos jerárquicos, confianza. < 0,2 s. Si el prompt nombra una región, solo acota el top (el mapa siempre es completo) | `src/domain/scoring`, `src/server/run-analysis.ts` | ✅ |
+| F3 | **Mapa + ranking explicado:** mapa de calor azul, top con separación ≥ 10 km, pilares oro/plata/bronce, 2D/3D, explicaciones de la IA con datos citados | `/analysis/[id]`, `src/components/map`, `src/components/panel` | ✅ |
+| F3b | **Ahorro estimado** del top 3 frente a la "decisión media" (puestos 5–30): la IA asigna qué % del coste depende de cada métrica; el cálculo es determinista (mejora acotada ±50 %). Se oculta si < 2 % o si la IA falla | `src/agent/savings.ts`, `src/domain/scoring/savings.ts` | ✅ |
+| F4 | **Comparador** de hasta 3 zonas del top 10 (arrastrar o clic), métricas ordenadas por peso con la mejor marcada | `src/components/compare` | ✅ |
+| F5 | **Estudio preliminar en PDF** (imprimir → guardar como PDF): resumen, ahorro, mano de obra en 10/25/50 km, criterios, requisitos y anexo con los 86 datos (fuente, año, licencia, confianza) | `/analysis/[id]/report/[h3]` | ✅ |
+| F6 | Chat de seguimiento | — | ❌ descartado |
+| F7 | **Modo inverso:** "estoy en X (municipio, comarca o dirección), ¿qué monto?". Un enrutador IA decide el modo; perfil del lugar frente a Cataluña, negocios propuestos por la IA con su encaje calculado, mapa con la comarca resaltada | `src/agent/router.ts`, `opportunities.ts`, `src/components/opportunities` | ✅ |
+| — | **Landing y animaciones:** globo nocturno girando (NASA Black Marble), carga con el globo y zoom a Cataluña → mapa de calor → vista 3/4 | `src/app/page.tsx`, `src/components/map/globe.tsx` | ✅ |
 
-**Lo que impresiona es la IA**, no las plantillas: mostrar la traza del agente pensando (`agentTrace`), criterios con su porqué, criterios que la IA añade por su cuenta (`origin: "ai"`), explicaciones redactadas, chat que recalcula.
+**Principio:** la IA interpreta, pondera y explica; **todas las cifras las calcula código determinista** con datos de Locatan. Si la API de IA falla → error claro, sin plan B inventado.
 
 ---
 
-## 3. Diseño visual (se pule al final, juntos)
+## 3. Diseño visual
 
-- **Mapa:** MapLibre GL + deck.gl. Estilo base **oscuro y plano** (CARTO Dark Matter / MapTiler Dataviz Dark), cámara en **perspectiva 3/4** (`pitch` 50–60°, `bearing` ligero). Sin terreno 3D: solo nuestros elementos tienen relieve.
-- **Mapa de calor:** `H3HexagonLayer` coloreado por puntuación en gradiente **rojo → ámbar → verde** (con diferencia de luminosidad, apto para daltónicos); opcionalmente extruido por puntuación.
-- **Elementos en relieve:** `ScenegraphLayer` con modelos glTF (fábrica, nave, granja…) en los mejores sitios → `public/models/`. Respaldo: columnas extruidas.
-- **Extras:** `flyTo` animado al sitio elegido, arcos animados a la infraestructura más cercana (`InfraArcsLayer`), hexágonos que "crecen" al calcular.
-- Referencia de estilo: proyecto "PiggyBack Ride" de HackEPS 2025 (mapa oscuro 3/4 con modelos 3D). Nosotros añadimos datos: hexágonos de puntuación, columnas, arcos.
-- UI: Tailwind + shadcn/ui, animaciones con Motion, gráficos con Recharts, PDF con react-pdf.
+- **Mapa:** MapLibre GL 6 + deck.gl 9 (`MapboxOverlay`), CARTO Dark Matter sin carreteras; ríos, fronteras y nombres por encima del calor.
+- **Mapa de calor:** ráster propio (núcleo gaussiano, `src/components/map/heat-raster.ts`) en **rampa azul secuencial** (validada para daltónicos). Las zonas descartadas no se pintan.
+- **Top:** pilares (`ColumnLayer`) y balizas giratorias; **oro, plata, bronce** para el top 3 y gris para el resto. Arranca en 2D y pasa a 3/4 tras la intro.
+- **Landing:** fondo oscuro con halos azul/oro, globo nocturno, entrada escalonada. Nombre provisional "EMPLAZA".
+- Colores clave: azul `#3987e5`, oro `#D4AF37`, fondo `#0b0b0f`.
 
 ---
 
@@ -117,51 +118,37 @@ docs/locatan-fields.json        catálogo público de 274 campos de Locatan
 
 ## 6. IA (Gemini vía Mastra)
 
-- Modelo: `google/gemini-3.8-flash` (constante en `src/agent/model.ts`, cambiable con `AGENT_MODEL`): mejor criterio pero ~50 s y caídas puntuales (503). Alternativa: `gemini-flash-lite-latest` (~10 s, peor criterio). `gemini-3.1-pro` no tiene cuota gratuita. Clave: `GOOGLE_GENERATIVE_AI_API_KEY`. `gemini-2.5-*` ya no está disponible para cuentas nuevas.
-- Gemini dio 503 (saturado) el 28/11 → **la búsqueda y la puntuación NO dependen del LLM**; la IA interpreta, explica y conversa. Si falla, la app debe seguir funcionando (mocks / criterios de plantilla).
-- Herramientas Mastra: `createTool({ id, description, inputSchema, execute })`. Salida estructurada con Zod (`Interpretation`). Docs locales: `node_modules/@mastra/core/dist/docs/`.
+- Modelo **en uso: `google/gemini-flash-lite-latest`** (`src/agent/model.ts`, cambiable con `AGENT_MODEL`; el ahorro admite `SAVINGS_MODEL`). Pendiente decidir el modelo final con los créditos (50 $).
+- Agentes: **enrutador** (modo directo/inverso), **intérprete** (criterios), **explicador** (top 10), **ahorro** (pesos de coste), **oportunidades** (modo inverso). Todos con salida estructurada (Zod), temperatura 0 y **caché en `.cache/ai`** (misma propuesta = misma respuesta; `AI_CACHE=off` la desactiva).
+- Con Lite el resultado varía entre ejecuciones sin caché → para la demo, usar análisis ya guardados.
 
 ## 7. Premios secundarios MLH (sin forzar nada)
 Mastra (agente) · Gemini (modelo) · Auth0 (login, al final) · Tiger Data (Postgres, si hace falta BD) · post en DEV después del hackathon.
 
 ---
 
-## 8. Estado y tareas
+## 8. Estado
 
-### Hecho
-- [x] Repo, estructura de carpetas, dependencias
-- [x] Conexión Locatan (REST probada; MCP con respaldo REST) y agente Mastra mínimo (`npm run smoke:agent`) — PR #1
-- [x] Datos reales de 253 celdas + contrato de datos + 6 plantillas + 9 mocks (`npm run sample:fetch`, `npm run sample:mocks`) — PR #2
+### Hecho (todo en `main`/rama de integración)
+- Pipeline completo: landing → enrutador → interpretación → puntuación de 6.345 zonas → explicaciones → ahorro → mapa + panel.
+- Comparador, estudio PDF con licencias (`data/locatan-licences.json`), modo inverso con dirección (geocode gratis) y comarca resaltada.
+- 117 tests (`npm test`).
 
-### Reparto
-**Carlos — datos, backend e IA**
-- [ ] `src/lib/locatan`: cliente REST tipado (fetch, fetch/batch con reintentos para `failed`) + caché en disco/memoria
-- [ ] `src/domain/scoring`: normalización y puntuación reales + tests (vitest)
-- [ ] `src/domain/screening`: cuadrícula H3 por región + fetch por lotes + filtros hard
-- [ ] `src/agent`: agente "intérprete" (brief → `Interpretation` con salida estructurada), agente "explicador" (top N → `SiteExplanation` con citas)
-- [ ] `/api/analysis`: orquesta interpretar → buscar → puntuar → explicar, devolviendo `Analysis` (y progreso para la traza)
-- [ ] `/api/agent`: chat que modifica criterios y recalcula (F6)
+### Locatan: qué usamos y qué no
+- **Usamos (gratis):** `fetch/batch` (datos precalculados en `.cache/locatan/fetch-cache.json`), `geocode`, `proximity` labor shed en línea recta (población 10/25/50 km en el PDF).
+- **De pago, probado y NO disponible en Cataluña (29/11):** búsqueda de parcelas (`parcel_search: false` en ES), Enrich (403 `licence_restricted`: catastro español), proximidad en coche (503: sin motor de rutas), conjuntos `@hospitals`, `@substations`… (no cargados). No se ha gastado ningún crédito.
+- "absent" con significado: `flood_zone`, `flood_depth_*`, Seveso (10 km) y **`coast_distance_m` (> 100 km)** → `src/domain/scoring/absent.ts`.
 
-**Miquel — mapa e interfaz (con los mocks de `data/sample/mocks/`)**
-- [ ] `src/components/map`: MapLibre oscuro en 3/4 + `ScoreHexLayer` (H3, rojo→verde) leyendo `Analysis.sites`
-- [ ] `/new`: caja de encargo + plantillas como sugerencias + vista de la `Interpretation` (criterios con su porqué, sliders de pesos, supuestos, preguntas)
-- [ ] `/analysis/[id]`: mapa + ranking + panel del sitio (desglose, explicación, citas) + traza del agente animada
-- [ ] Estados: `in-progress`, `error`, `no-results` (hay mocks para cada uno)
-- [ ] `/analysis/[id]/report`: dossier PDF
-- [ ] `/analysis/[id]/compare` (si da tiempo)
+### Validación con casos reales (para el pitch)
+- **Prefabricats Pujol** (prefabricados de hormigón, sede en Mollerussa, ~250 M€ 2025, invierte 40 M€ en les Borges Blanques): con un prompt sin lugares (análisis `5a92382b`), **Mollerussa sale 3.ª del top** (4.ª de 788 municipios) y **les Borges Blanques 14.ª** (top 2 %).
+- **Torrons Vicens** (turrones) dejó Reus para concentrar la producción en Agramunt: nuestro ranking pone Agramunt por delante de Reus (análisis `2ca954ce`).
 
-**Juntos al final:** diseño visual (3D, modelos, animaciones, landing), demo y pitch, entrega.
-
-### Pendientes apuntados
-- [ ] Plantilla `rural-tourism`: usa `tree_cover_pct`, que no tiene datos en Cataluña → cambiar por `ndvi_current` (vegetación).
-- [ ] Revisar que todas las plantillas solo usen campos de `src/lib/locatan/fields.ts` (los precalculados).
-- [ ] Modelo del agente: ahora `gemini-flash-lite-latest`. `gemini-3.8-flash` razona mejor pero tarda ~50-200 s y su plan gratuito solo da **20 peticiones/día** (se agotó el 28/11). Para la demo: valorar activar facturación en Google AI Studio o reutilizar interpretaciones guardadas.
-- [ ] **Suelo industrial:** una nave de 15.000 m² salió en 1.ª posición en Barcelona ciudad, donde no hay suelo disponible. Locatan no tiene "suelo industrial disponible" → añadir un requisito/aviso (p. ej. excluir `land_cover_class = built_up` con densidad de población muy alta) o que la IA lo tenga en cuenta para naves grandes.
-- [ ] **Estabilidad de la IA (cuando tengamos el modelo definitivo):** ya hay temperatura 0 y caché (misma propuesta = mismo resultado). Con Lite, 3 ejecuciones sin caché dan región/requisitos/top 5 distintos (`AI_CACHE=off npm run stability -- 3 "..."`). Si el modelo final sigue variando: (1) reglas frontera aplicadas en el validador (p. ej. requisito de pendiente ≤ 15° → aviso), (2) región por tabla fija provincia → comarcas, (3) consenso de 3 respuestas en paralelo.
-- [ ] **Top repetido:** varias celdas del mismo municipio copan el top 10 → valorar máximo 2 por municipio en el top que se muestra/explica.
-
-### Punto de unión
-La interfaz carga un mock (`data/sample/mocks/analysis.agrifood.json`). Cuando `/api/analysis` esté listo, se cambia la carga por la llamada: **mismo tipo `Analysis`**, la interfaz no se toca.
+### Pendientes
+- [ ] Modelo de IA definitivo (y quizá solo para la interpretación).
+- [ ] Nombres de campos técnicos en español en el anexo del PDF y en "resto de datos" del comparador.
+- [ ] Nombre definitivo del producto (ahora "EMPLAZA") y enlaces del menú de la landing.
+- [ ] Suelo industrial: una nave enorme puede salir en zona urbana densa (Locatan no tiene "suelo industrial disponible").
+- [ ] Plantilla `rural-tourism` usa `tree_cover_pct` (sin datos) → cambiar por `ndvi_current`.
 
 ---
 
