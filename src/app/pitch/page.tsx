@@ -12,13 +12,6 @@ const GOLD = "text-[#f0d77a]";
 const Grad = ({ children }: { children: ReactNode }) => (
   <span className="text-flow bg-gradient-to-r from-[#86b6ef] via-[#D4AF37] to-[#86b6ef] bg-clip-text text-transparent">{children}</span>
 );
-const Stat = ({ value, label }: { value: string; label: string }) => (
-  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left backdrop-blur">
-    <div className="text-4xl font-semibold text-white lg:text-5xl">{value}</div>
-    <div className="mt-2 text-sm text-slate-400">{label}</div>
-  </div>
-);
-
 const Point = ({ n, title, text }: { n: string; title: string; text?: string }) => (
   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
     <div className="text-xs font-semibold tracking-[0.2em] text-[#6da7ec]">{n}</div>
@@ -95,33 +88,21 @@ const SLIDES: { kicker: string; body: ReactNode }[] = [
     ),
   },
   {
-    kicker: "Negocio",
-    body: (
-      <>
-        <h1 className="text-5xl font-medium leading-tight tracking-tight lg:text-7xl">
-          Una consultora atiende <span className={GOLD}>10× más clientes</span>
-          <br />
-          sin ampliar el equipo
-        </h1>
-        <div className="mt-14 grid gap-4 sm:grid-cols-3">
-          <Stat value="200–500 €" label="al mes por usuario: suscripción para consultoras e ingenierías" />
-          <Stat value="50–150 €" label="por estudio para pymes que se implantan o amplían" />
-          <Stat value="Licencia" label="para ayuntamientos y diputaciones que atraen inversión" />
-        </div>
-      </>
-    ),
-  },
-  {
     kicker: "",
     body: (
       <>
         <MapPinned className="mx-auto h-12 w-12 text-[#6da7ec]" />
-        <h1 className="mt-8 text-5xl font-medium leading-tight tracking-tight lg:text-7xl">
-          Lo que hoy cuesta semanas,
+        <h1 className="mt-10 text-5xl font-medium leading-tight tracking-tight lg:text-7xl">
+          Que elegir dónde crecer
           <br />
-          <Grad>en 30 segundos y defendible ante un banco</Grad>
+          <Grad>deje de ser un privilegio</Grad>
         </h1>
-        <p className="mt-10 text-sm tracking-[0.3em] text-slate-500">EMPLAZA · HACKEPS 2026 · RETO LOCATAN</p>
+        <div className="mt-14 flex flex-wrap justify-center gap-3 text-lg">
+          {["Consultoras", "Empresas", "Ayuntamientos"].map((x) => (
+            <span key={x} className="rounded-full border border-white/15 px-5 py-2 text-slate-200">{x}</span>
+          ))}
+        </div>
+        <p className="mt-14 text-sm tracking-[0.3em] text-slate-500">EMPLAZA · HACKEPS 2026 · RETO LOCATAN</p>
       </>
     ),
   },
