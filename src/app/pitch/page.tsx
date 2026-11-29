@@ -68,19 +68,28 @@ const SLIDES: { kicker: string; body: ReactNode }[] = [
     ),
   },
   {
-    kicker: "Por qué ahora",
+    kicker: "El papel de la IA",
     body: (
       <>
         <h1 className="text-5xl font-medium leading-tight tracking-tight lg:text-7xl">
-          Personalización <Grad>a escala</Grad>
+          Sin IA, este negocio
+          <br />
+          <span className={GOLD}>no sería viable</span>
         </h1>
-        <p className="mx-auto mt-8 max-w-3xl text-xl text-slate-300">
-          Antes, un estudio a medida exigía un consultor por cliente. Ahora cada negocio recibe sus propios criterios, su propio ahorro y su propio informe, y servir a mil clientes cuesta lo mismo que servir a uno.
-        </p>
-        <div className="mt-12 grid gap-4 text-left sm:grid-cols-3">
-          <Stat value="La IA entiende" label="interpreta el negocio, pondera los costes y explica cada sitio" />
-          <Stat value="El código calcula" label="todas las cifras, deterministas y verificables: nada inventado" />
-          <Stat value="Dos mercados" label="empresas que buscan sitio y territorios que buscan empresas" />
+        <div className="mx-auto mt-14 grid max-w-4xl gap-4 text-left sm:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+            <div className="text-xs font-semibold tracking-[0.2em] text-slate-500">SIN IA</div>
+            <div className="mt-3 text-2xl font-semibold text-slate-400">Un consultor por cliente</div>
+          </div>
+          <div className="rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 p-6">
+            <div className="text-xs font-semibold tracking-[0.2em] text-[#f0d77a]">CON IA</div>
+            <div className="mt-3 text-2xl font-semibold text-white">Un estudio a medida para cada cliente, al instante</div>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 text-left sm:grid-cols-3">
+          <Point n="01" title="Entiende cualquier negocio" />
+          <Point n="02" title="Decide qué importa y cuánto pesa" />
+          <Point n="03" title="Explica cada recomendación" />
         </div>
       </>
     ),
