@@ -52,14 +52,18 @@ const SLIDES: { kicker: string; body: ReactNode }[] = [
         <h1 className="text-5xl font-medium leading-tight tracking-tight lg:text-7xl">
           Describe tu negocio.
           <br />
-          <Grad>En 30 segundos, dónde implantarlo.</Grad>
+          <Grad>Te decimos dónde implantarlo.</Grad>
         </h1>
-        <div className="mt-14 grid gap-4 sm:grid-cols-4">
-          <Stat value="6.345" label="zonas de Cataluña comparadas" />
-          <Stat value="86" label="datos oficiales por zona (Locatan)" />
-          <Stat value="100 %" label="de las cifras con fuente, año, licencia y confianza" />
-          <Stat value="≈ 0 €" label="coste de datos por análisis" />
+        <div className="mt-16 grid gap-3 text-left sm:grid-cols-5">
+          <Point n="01" title="Describe tu negocio" />
+          <Point n="02" title="La IA lo traduce a criterios" />
+          <Point n="03" title="Compara toda Cataluña" />
+          <Point n="04" title="Calcula tu ahorro" />
+          <Point n="05" title="Entrega un estudio defendible" />
         </div>
+        <p className="mt-8 text-lg text-slate-400">
+          Y al revés: <span className="text-white">¿tienes un terreno? Te decimos qué negocio montar.</span>
+        </p>
       </>
     ),
   },
