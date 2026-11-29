@@ -19,11 +19,11 @@ const Stat = ({ value, label }: { value: string; label: string }) => (
   </div>
 );
 
-const Point = ({ n, title, text }: { n: string; title: string; text: string }) => (
+const Point = ({ n, title, text }: { n: string; title: string; text?: string }) => (
   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
     <div className="text-xs font-semibold tracking-[0.2em] text-[#6da7ec]">{n}</div>
     <div className="mt-3 text-xl font-semibold text-white">{title}</div>
-    <p className="mt-2 text-sm leading-relaxed text-slate-400">{text}</p>
+    {text && <p className="mt-2 text-sm leading-relaxed text-slate-400">{text}</p>}
   </div>
 );
 
@@ -32,15 +32,15 @@ const SLIDES: { kicker: string; body: ReactNode }[] = [
     kicker: "El problema",
     body: (
       <>
-        <h1 className="text-4xl font-medium leading-tight tracking-tight lg:text-6xl">
-          La ubicación decide el futuro de un negocio.
+        <h1 className="text-5xl font-medium leading-tight tracking-tight lg:text-7xl">
+          La ubicación decide
           <br />
-          Elegirla bien sigue siendo <span className={GOLD}>un privilegio</span>
+          <span className={GOLD}>el futuro de un negocio</span>
         </h1>
-        <div className="mt-14 grid gap-4 text-left sm:grid-cols-3">
-          <Point n="01" title="Una decisión que dura décadas" text="La ubicación fija para siempre los costes de transporte, energía, personal y riesgo. Corregirla significa trasladarse." />
-          <Point n="02" title="Los datos existen, pero dispersos" text="Catastro, red eléctrica, población, inundaciones, empleo… repartidos entre decenas de organismos que solo un técnico sabe cruzar." />
-          <Point n="03" title="Un análisis serio es caro" text="Los estudios de emplazamiento quedan para las grandes empresas. Las pymes acaban decidiendo por cercanía o intuición." />
+        <div className="mt-16 grid gap-4 text-left sm:grid-cols-3">
+          <Point n="01" title="Una decisión que dura décadas" />
+          <Point n="02" title="Datos dispersos en decenas de fuentes" />
+          <Point n="03" title="Un análisis serio solo al alcance de grandes empresas" />
         </div>
       </>
     ),
