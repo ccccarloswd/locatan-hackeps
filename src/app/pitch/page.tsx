@@ -68,30 +68,6 @@ const SLIDES: { kicker: string; body: ReactNode }[] = [
     ),
   },
   {
-    kicker: "¿Acierta?",
-    body: (
-      <>
-        <h1 className="text-4xl font-medium leading-tight tracking-tight lg:text-6xl">
-          Le pedimos una <span className={GOLD}>fábrica de prefabricados de hormigón</span>
-          <br />
-          sin mencionar ninguna empresa
-        </h1>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 p-7 text-left">
-            <div className="text-sm uppercase tracking-widest text-[#f0d77a]">Nuestro top 3</div>
-            <div className="mt-2 text-5xl font-semibold">Mollerussa</div>
-            <p className="mt-3 text-slate-300">Sede de <b>Prefabricats Pujol</b>, líder del sector: ~250 M€ de facturación (+19 % en 2025).</p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-7 text-left">
-            <div className="text-sm uppercase tracking-widest text-slate-400">Nuestro 2 % mejor</div>
-            <div className="mt-2 text-5xl font-semibold">les Borges Blanques</div>
-            <p className="mt-3 text-slate-300">Donde Pujol invierte <b>40 M€</b> en dos fábricas nuevas.</p>
-          </div>
-        </div>
-      </>
-    ),
-  },
-  {
     kicker: "Por qué ahora",
     body: (
       <>
