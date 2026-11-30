@@ -7,21 +7,50 @@
 
 Proyecto desarrollado para el reto **Locatan** de la HackEPS 2026 (Lleida).
 
+![Mapa de aptitud de Cataluña con el top de emplazamientos y el ahorro estimado](docs/screenshots/analysis.png)
+
 ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Tests](https://img.shields.io/badge/tests-117%20passing-2ea44f) ![Gemini](https://img.shields.io/badge/IA-Gemini-8e75b2)
 
 ---
 
 ## Qué hace
 
-| | Funcionalidad | Descripción |
-|---|---|---|
-| 🧭 | **De texto a criterios** | Un agente de IA traduce la descripción del negocio en 7 grupos de criterios con su importancia, sus requisitos obligatorios y sus avisos. Un validador determinista corrige y acota la respuesta. |
-| 🗺️ | **Toda Cataluña, al instante** | 6.345 zonas hexagonales H3 (~5 km²) × 86 indicadores de Locatan, puntuadas en menos de 0,2 s. |
-| 🏆 | **Mapa 3D y ranking explicado** | Mapa de calor del territorio, top 30 con una separación mínima de 10 km y pilares oro, plata y bronce para el podio. La IA explica cada zona del top 10 citando los datos reales. |
-| 💶 | **Ahorro estimado** | Compara las tres mejores zonas con una "decisión media" (puestos 5–30) y estima la diferencia de coste. |
-| ⚖️ | **Comparador** | Hasta 3 zonas del top 10, lado a lado, con las métricas ordenadas por importancia y la mejor de cada fila marcada. |
-| 📄 | **Informe en PDF** | Resumen, ahorro, mano de obra disponible a 10, 25 y 50 km, criterios aplicados y un anexo con los 86 datos de la zona, cada uno con su fuente, año, licencia y nivel de confianza. |
-| 🔄 | **Modo inverso** | *"Tengo un terreno en Tàrrega, ¿qué negocio monto?"* Acepta un municipio, una comarca o una dirección; calcula el perfil del lugar frente al resto de Cataluña y propone los negocios que mejor encajan. |
+| Funcionalidad | Descripción |
+|---|---|
+| **De texto a criterios** | Un agente de IA traduce la descripción del negocio en 7 grupos de criterios con su importancia, sus requisitos obligatorios y sus avisos. Un validador determinista corrige y acota la respuesta. |
+| **Toda Cataluña, al instante** | 6.345 zonas hexagonales H3 (~5 km²) × 86 indicadores de Locatan, puntuadas en menos de 0,2 s. |
+| **Mapa 3D y ranking explicado** | Mapa de calor del territorio, top 30 con una separación mínima de 10 km y pilares oro, plata y bronce para el podio. La IA explica cada zona del top 10 citando los datos reales. |
+| **Ahorro estimado** | Compara las tres mejores zonas con una "decisión media" (puestos 5–30) y estima la diferencia de coste. |
+| **Comparador** | Hasta 3 zonas del top 10, lado a lado, con las métricas ordenadas por importancia y la mejor de cada fila marcada. |
+| **Informe en PDF** | Resumen, ahorro, mano de obra disponible a 10, 25 y 50 km, criterios aplicados y un anexo con los 86 datos de la zona, cada uno con su fuente, año, licencia y nivel de confianza. |
+| **Modo inverso** | *"Tengo un terreno en Tàrrega, ¿qué negocio monto?"* Acepta un municipio, una comarca o una dirección; calcula el perfil del lugar frente al resto de Cataluña y propone los negocios que mejor encajan. |
+
+## Capturas
+
+### Portada
+Se describe el negocio en lenguaje natural, o se indica un lugar para saber qué montar en él.
+
+![Portada](docs/screenshots/landing.png)
+
+### Detalle de una zona
+Ahorro estimado desglosado por métrica, explicación de la IA con los datos que la sostienen y nota por criterio.
+
+![Detalle de una zona](docs/screenshots/site.png)
+
+### Comparador
+Hasta tres zonas del top 10, con las métricas ordenadas por peso y el mejor valor marcado en cada fila.
+
+![Comparador de zonas](docs/screenshots/compare.png)
+
+### Informe en PDF
+Estudio preliminar de emplazamiento con resumen, ahorro, mano de obra, criterios y anexo de datos con su fuente y licencia.
+
+![Informe en PDF](docs/screenshots/report.png)
+
+### Modo inverso
+Perfil del lugar frente al resto de Cataluña y negocios que mejor encajan, con su posición calculada en el ranking.
+
+![Modo inverso: qué montar en Tàrrega](docs/screenshots/reverse.png)
 
 ## Principios de diseño
 
