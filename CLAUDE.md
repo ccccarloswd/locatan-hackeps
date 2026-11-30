@@ -1,10 +1,10 @@
 @AGENTS.md
 
-# Instrucciones para agentes de IA
+# Instructions for AI agents
 
-- Lee `README.md` entero antes de empezar: contiene la idea, el reparto de tareas, el contrato de datos y las reglas de Locatan.
-- El contrato de datos es `src/domain/criteria/types.ts`. Toda la interfaz consume un `Analysis`; usa los mocks de `data/sample/mocks/` mientras el backend no esté listo.
-- **Nunca** hagas llamadas de pago a Locatan (`/v1/search`, `/v1/parcels/search`, `/v1/enrich`, proximity en coche, Managed Agent) sin preguntar. Fetch, fetch/batch, geocode, catálogo y proximity en línea recta son gratis.
-- Un dato con `status` distinto de `ok` es desconocido, nunca 0.
-- No uses solar ni centros de datos como ejemplo principal (diferenciación respecto al enunciado del reto).
-- Responde y documenta en español.
+- Read the whole `README.md` before you start: it describes the product, the architecture and the data contract.
+- The data contract is `src/domain/criteria/types.ts`. The whole interface consumes an `Analysis`; use the mocks in `data/sample/mocks/` while the backend is not ready.
+- **Never** make paid Locatan calls (`/v1/search`, `/v1/parcels/search`, `/v1/enrich`, driving-mode proximity, Managed Agent) without asking. Fetch, fetch/batch, geocode, the catalogue and straight-line proximity are free.
+- A value whose `status` is not `ok` is unknown, never 0.
+- Do not use solar farms or data centres as the main example (to stand apart from the challenge brief).
+- Reply to the user in Spanish. Repository documentation is written in English.

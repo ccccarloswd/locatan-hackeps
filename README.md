@@ -1,196 +1,196 @@
 # Emplaza
 
-**Describe tu negocio y descubre dónde implantarlo.** Emplaza convierte una descripción en lenguaje natural en un estudio de emplazamiento sobre **toda Cataluña**: puntúa las 6.345 zonas del territorio con datos oficiales, muestra el resultado en un mapa 3D, explica cada recomendación y genera un informe en PDF con la fuente de cada cifra.
+**Describe your business and find out where to set it up.** Emplaza turns a plain-language description into a site-selection study covering **all of Catalonia**: it scores the region's 6,345 zones with official data, shows the result on a 3D map, explains every recommendation and produces a PDF report that cites the source of every figure.
 
-> *"Planta de procesado de fruta, 40 trabajadores, mucha potencia eléctrica para las cámaras frigoríficas y acceso rápido a la autovía."*
-> → criterios medibles → 6.345 zonas puntuadas en < 0,2 s → ranking explicado → informe PDF.
+> *"Fruit processing plant, 40 employees, plenty of electrical power for the cold rooms and fast access to the motorway."*
+> → measurable criteria → 6,345 zones scored in < 0.2 s → explained ranking → PDF report.
 
-Proyecto desarrollado para el reto **Locatan** de la HackEPS 2026 (Lleida).
+Built for the **Locatan** challenge at HackEPS 2026 (Lleida, Spain). The interface is in Spanish.
 
-![Mapa de aptitud de Cataluña con el top de emplazamientos y el ahorro estimado](docs/screenshots/analysis.png)
+![Suitability map of Catalonia with the top sites and estimated savings](docs/screenshots/analysis.png)
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Tests](https://img.shields.io/badge/tests-117%20passing-2ea44f) ![Gemini](https://img.shields.io/badge/IA-Gemini-8e75b2)
+![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Tests](https://img.shields.io/badge/tests-117%20passing-2ea44f) ![Gemini](https://img.shields.io/badge/AI-Gemini-8e75b2)
 
 ---
 
-## Qué hace
+## Features
 
-| Funcionalidad | Descripción |
+| Feature | Description |
 |---|---|
-| **De texto a criterios** | Un agente de IA traduce la descripción del negocio en 7 grupos de criterios con su importancia, sus requisitos obligatorios y sus avisos. Un validador determinista corrige y acota la respuesta. |
-| **Toda Cataluña, al instante** | 6.345 zonas hexagonales H3 (~5 km²) × 86 indicadores de Locatan, puntuadas en menos de 0,2 s. |
-| **Mapa 3D y ranking explicado** | Mapa de calor del territorio, top 30 con una separación mínima de 10 km y pilares oro, plata y bronce para el podio. La IA explica cada zona del top 10 citando los datos reales. |
-| **Ahorro estimado** | Compara las tres mejores zonas con una "decisión media" (puestos 5–30) y estima la diferencia de coste. |
-| **Comparador** | Hasta 3 zonas del top 10, lado a lado, con las métricas ordenadas por importancia y la mejor de cada fila marcada. |
-| **Informe en PDF** | Resumen, ahorro, mano de obra disponible a 10, 25 y 50 km, criterios aplicados y un anexo con los 86 datos de la zona, cada uno con su fuente, año, licencia y nivel de confianza. |
-| **Modo inverso** | *"Tengo un terreno en Tàrrega, ¿qué negocio monto?"* Acepta un municipio, una comarca o una dirección; calcula el perfil del lugar frente al resto de Cataluña y propone los negocios que mejor encajan. |
+| **From text to criteria** | An AI agent turns the business description into 7 groups of criteria, each with its importance, hard requirements and warnings. A deterministic validator corrects and bounds the answer. |
+| **All of Catalonia, instantly** | 6,345 H3 hexagonal zones (~5 km²) × 86 Locatan indicators, scored in under 0.2 s. |
+| **3D map and explained ranking** | Heat map of the whole region, a top 30 with at least 10 km between sites, and gold, silver and bronze pillars for the podium. The AI explains each of the top 10 zones, citing the real data. |
+| **Estimated savings** | Compares the three best zones with an "average decision" (ranks 5–30) and estimates the cost difference. |
+| **Comparison** | Up to 3 zones from the top 10 side by side, with metrics sorted by importance and the best value in each row highlighted. |
+| **PDF report** | Summary, savings, workforce within 10, 25 and 50 km, the criteria applied and an appendix with the zone's 86 data points, each with its source, year, licence and confidence level. |
+| **Reverse mode** | *"I have land in Tàrrega, what business should I start?"* Accepts a municipality, a county (comarca) or an address, profiles the place against the rest of Catalonia and suggests the businesses that fit best. |
 
-## Capturas
+## Screenshots
 
-### Portada
-Se describe el negocio en lenguaje natural, o se indica un lugar para saber qué montar en él.
+### Landing page
+Describe the business in plain language, or name a place to find out what to start there.
 
-![Portada](docs/screenshots/landing.png)
+![Landing page](docs/screenshots/landing.png)
 
-### Detalle de una zona
-Ahorro estimado desglosado por métrica, explicación de la IA con los datos que la sostienen y nota por criterio.
+### Zone detail
+Savings broken down by metric, the AI's explanation with the data behind it, and the score for each criterion.
 
-![Detalle de una zona](docs/screenshots/site.png)
+![Zone detail](docs/screenshots/site.png)
 
-### Comparador
-Hasta tres zonas del top 10, con las métricas ordenadas por peso y el mejor valor marcado en cada fila.
+### Comparison
+Up to three zones from the top 10, with metrics sorted by weight and the best value highlighted in each row.
 
-![Comparador de zonas](docs/screenshots/compare.png)
+![Zone comparison](docs/screenshots/compare.png)
 
-### Informe en PDF
-Estudio preliminar de emplazamiento con resumen, ahorro, mano de obra, criterios y anexo de datos con su fuente y licencia.
+### PDF report
+Preliminary site study with a summary, savings, workforce, criteria and a data appendix with sources and licences.
 
-![Informe en PDF](docs/screenshots/report.png)
+![PDF report](docs/screenshots/report.png)
 
-### Modo inverso
-Perfil del lugar frente al resto de Cataluña y negocios que mejor encajan, con su posición calculada en el ranking.
+### Reverse mode
+Profile of the place against the rest of Catalonia and the businesses that fit best, with their computed position in the ranking.
 
-![Modo inverso: qué montar en Tàrrega](docs/screenshots/reverse.png)
+![Reverse mode: what to start in Tàrrega](docs/screenshots/reverse.png)
 
-## Principios de diseño
+## Design principles
 
-- **La IA interpreta, pondera y explica; el código calcula.** Todas las puntuaciones, rankings y cifras salen de funciones puras y testeadas. La IA nunca inventa un número.
-- **Un dato desconocido nunca es un 0.** Cada valor lleva un estado (`ok`, `absent`, `failed`, `out_of_coverage`, `licence_restricted`). Si falta, la zona no se penaliza ni se premia: baja su nivel de confianza.
-- **"Ausente" puede ser información.** Que no haya zona inundable es una buena noticia; que no haya costa en 100 km es una distancia. Estas reglas están explícitas en [`src/domain/scoring/absent.ts`](src/domain/scoring/absent.ts).
-- **Trazabilidad de los datos.** Cada cifra del informe indica su fuente oficial, año, licencia y confianza.
-- **Sin respuestas de relleno.** Si falla la IA, se muestra un error claro en lugar de una recomendación genérica.
-- **Reproducible.** Todos los agentes usan salida estructurada (Zod), temperatura 0 y caché: la misma propuesta da el mismo resultado.
+- **The AI interprets, weighs and explains; the code calculates.** Every score, ranking and figure comes from pure, tested functions. The AI never makes up a number.
+- **Unknown data is never a zero.** Every value carries a status (`ok`, `absent`, `failed`, `out_of_coverage`, `licence_restricted`). When a value is missing, the zone is neither penalised nor rewarded; its confidence level drops instead.
+- **"Absent" can be information.** No flood zone is good news; no coastline within 100 km is a distance. These rules are explicit in [`src/domain/scoring/absent.ts`](src/domain/scoring/absent.ts).
+- **Data traceability.** Every figure in the report states its official source, year, licence and confidence.
+- **No filler answers.** If the AI fails, the user sees a clear error instead of a generic recommendation.
+- **Reproducible.** All agents use structured output (Zod), temperature 0 and a cache: the same request gives the same result.
 
 ---
 
-## Cómo funciona
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Descripción del negocio] --> R{Enrutador IA}
-    R -- "¿dónde lo monto?" --> I[Intérprete IA<br/>criterios y pesos]
-    I --> V[Validador<br/>determinista]
-    V --> S[Puntuación<br/>6.345 zonas]
-    D[(86 indicadores<br/>Locatan precalculados)] --> S
-    S --> T[Top 30<br/>separación ≥ 10 km]
-    T --> E[Explicador IA<br/>top 10]
-    T --> AH[Ahorro<br/>IA + cálculo]
-    E --> UI[Mapa 3D · panel · PDF]
+    A[Business description] --> R{AI router}
+    R -- "where should I set up?" --> I[AI interpreter<br/>criteria and weights]
+    I --> V[Deterministic<br/>validator]
+    V --> S[Scoring<br/>6,345 zones]
+    D[(86 precomputed<br/>Locatan indicators)] --> S
+    S --> T[Top 30<br/>spacing ≥ 10 km]
+    T --> E[AI explainer<br/>top 10]
+    T --> AH[Savings<br/>AI + calculation]
+    E --> UI[3D map · panel · PDF]
     AH --> UI
-    R -- "¿qué monto aquí?" --> P[Perfil del lugar]
+    R -- "what should I start here?" --> P[Place profile]
     D --> P
-    P --> O[Oportunidades IA<br/>+ encaje calculado]
+    P --> O[AI opportunities<br/>+ computed fit]
     O --> UI
 ```
 
-### 1. Datos
+### 1. Data
 
-Los 86 indicadores de las 6.345 zonas se descargan una sola vez de la API de Locatan (`fetch/batch`) y se guardan en caché. Incluyen, entre otros:
-- demografía, renta y paro;
-- distancias a autopista, ferrocarril, puerto y aeropuerto;
-- capacidad de la red eléctrica;
-- riesgos (inundación, Seveso, sismo);
-- clima, terreno y usos del suelo.
+The 86 indicators for the 6,345 zones are downloaded once from the Locatan API (`fetch/batch`) and cached. They include, among others:
+- demographics, income and unemployment;
+- distances to motorways, railways, ports and airports;
+- electricity grid capacity;
+- risks (flooding, Seveso industrial sites, earthquakes);
+- climate, terrain and land use.
 
-### 2. Interpretación
+### 2. Interpretation
 
-Un **enrutador** decide el modo (buscar ubicación o buscar negocio) y detecta el lugar o la dirección, que se geocodifica. El **intérprete** genera los criterios: qué indicador usar, en qué sentido (más es mejor o menos es mejor), su importancia, y si es un requisito obligatorio o solo un aviso. El **validador** elimina indicadores inexistentes, limita los pesos y garantiza la coherencia.
+A **router** chooses the mode (find a location or find a business) and detects the place or address, which is geocoded. The **interpreter** produces the criteria: which indicator to use, in which direction (more is better or less is better), how important it is, and whether it is a hard requirement or only a warning. The **validator** removes non-existent indicators, bounds the weights and keeps the result consistent.
 
-### 3. Puntuación
+### 3. Scoring
 
-Es determinista y está en [`src/domain/scoring`](src/domain/scoring):
-1. **Normalización por percentiles:** cada indicador se sitúa respecto al resto de Cataluña.
-2. **Pesos jerárquicos:** importancia del grupo × importancia del criterio dentro del grupo.
-3. **Requisitos:** descartan zonas, que dejan de pintarse en el mapa.
-4. **Nota de 0 a 100 y nivel de confianza** según la cobertura de datos de la zona.
-5. **Selección del top** con separación espacial, para no devolver diez hexágonos del mismo pueblo.
+Scoring is deterministic and lives in [`src/domain/scoring`](src/domain/scoring):
+1. **Percentile normalisation:** each indicator is placed relative to the rest of Catalonia.
+2. **Hierarchical weights:** importance of the group × importance of the criterion within the group.
+3. **Requirements:** they rule zones out, and those zones are no longer drawn on the map.
+4. **A score from 0 to 100 and a confidence level** based on the zone's data coverage.
+5. **Top selection** with spatial spacing, so the result is not ten hexagons in the same town.
 
-Si la descripción menciona una región, solo se filtra el ranking: el mapa siempre muestra toda Cataluña.
+If the description names a region, only the ranking is filtered: the map always shows all of Catalonia.
 
-### 4. Explicación y ahorro
+### 4. Explanation and savings
 
-- El **explicador** recibe los valores reales de cada zona del top 10 y redacta sus puntos fuertes y débiles citando las cifras.
-- Para el **ahorro**, la IA estima qué parte del coste del negocio depende de cada métrica (con topes). El código compara cada zona del podio con la mediana de los puestos 5–30. Si el resultado es inferior al 2 %, no se muestra.
+- The **explainer** receives the real values of each top-10 zone and writes its strengths and weaknesses, citing the figures.
+- For **savings**, the AI estimates which share of the business's costs depends on each metric (with caps). The code compares each podium zone with the median of ranks 5–30. If the result is below 2 %, it is not shown.
 
 ---
 
 ## Stack
 
-| Capa | Tecnologías |
+| Layer | Technologies |
 |---|---|
-| Aplicación | Next.js 16 (App Router), React, TypeScript, Tailwind CSS 4, shadcn/ui |
-| Mapas | MapLibre GL 6, deck.gl 9, h3-js, mapa base CARTO Dark Matter, globo nocturno NASA Black Marble |
-| IA | Google Gemini mediante Mastra, salida estructurada con Zod |
-| Datos | API de Locatan (`fetch/batch`, `geocode`, `proximity`) |
-| Calidad | Vitest (117 tests), ESLint |
+| Application | Next.js 16 (App Router), React, TypeScript, Tailwind CSS 4, shadcn/ui |
+| Maps | MapLibre GL 6, deck.gl 9, h3-js, CARTO Dark Matter basemap, NASA Black Marble night globe |
+| AI | Google Gemini through Mastra, structured output with Zod |
+| Data | Locatan API (`fetch/batch`, `geocode`, `proximity`) |
+| Quality | Vitest (117 tests), ESLint |
 
-## Estructura
+## Project structure
 
 ```
 src/
-  app/                    rutas: landing, /analysis/[id] (mapa y panel), /report (PDF), /api
-  agent/                  agentes de IA: enrutador, intérprete, explicador, ahorro, oportunidades
+  app/                    routes: landing, /analysis/[id] (map and panel), /report (PDF), /api
+  agent/                  AI agents: router, interpreter, explainer, savings, opportunities
   domain/
-    criteria/types.ts     contrato de datos (Zod): Analysis, Criterion, Site, FieldValue…
-    criteria/templates/   plantillas de criterios por sector
-    scoring/              normalización, pesos, reglas de ausencia, ranking, ahorro, encaje
-    place.ts              resolución de municipios y comarcas
-  server/run-analysis.ts  orquestación del análisis completo
-  lib/locatan/            cliente REST tipado de Locatan con caché en disco
-  components/             mapa (deck.gl), panel, comparador, oportunidades
+    criteria/types.ts     data contract (Zod): Analysis, Criterion, Site, FieldValue…
+    criteria/templates/   criteria templates by industry
+    scoring/              normalisation, weights, absence rules, ranking, savings, fit
+    place.ts              municipality and county lookup
+  server/run-analysis.ts  orchestration of the full analysis
+  lib/locatan/            typed Locatan REST client with on-disk cache
+  components/             map (deck.gl), panel, comparison, opportunities
 data/
-  catalonia/grid.json     rejilla H3 de Cataluña
-  locatan-licences.json   licencias de cada fuente de datos
-scripts/                  precálculo de Cataluña y utilidades de línea de comandos
-tests/                    tests unitarios
+  catalonia/grid.json     H3 grid of Catalonia
+  locatan-licences.json   licence of each data source
+scripts/                  Catalonia precomputation and command-line utilities
+tests/                    unit tests
 ```
 
 ---
 
-## Ejecutar en local
+## Running locally
 
-**Requisitos:** Node 20+, una clave de la [API de Locatan](https://www.locatan.com/platform/keys) y una clave de Google AI (Gemini).
+**Requirements:** Node 20+, a [Locatan API](https://www.locatan.com/platform/keys) key and a Google AI (Gemini) key.
 
 ```bash
 npm install
-cp .env.example .env.local      # rellenar LOCATAN_API_KEY y GOOGLE_GENERATIVE_AI_API_KEY
-npm run precompute              # descarga los indicadores de toda Cataluña (endpoint gratuito)
+cp .env.example .env.local      # set LOCATAN_API_KEY and GOOGLE_GENERATIVE_AI_API_KEY
+npm run precompute              # downloads the indicators for all of Catalonia (free endpoint)
 npm run dev                     # http://localhost:3000
 ```
 
-`npm run precompute` usa solo el endpoint gratuito `fetch/batch` y tarda un rato. Si se interrumpe, al relanzarlo continúa donde se quedó.
+`npm run precompute` only uses the free `fetch/batch` endpoint and takes a while. If it is interrupted, running it again resumes where it stopped.
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `npm test` | Ejecuta los tests |
-| `npm run lint` | Lint del proyecto |
-| `npm run analysis` | Lanza un análisis completo desde la terminal |
-| `npm run interpret` | Prueba solo la interpretación de una descripción |
-| `npm run stability` | Comprueba la estabilidad de la IA entre ejecuciones |
+| `npm test` | Runs the tests |
+| `npm run lint` | Lints the project |
+| `npm run analysis` | Runs a full analysis from the terminal |
+| `npm run interpret` | Tests only the interpretation of a description |
+| `npm run stability` | Checks how stable the AI output is across runs |
 
-Variables opcionales:
-- `AGENT_MODEL` y `SAVINGS_MODEL`: cambian el modelo de Gemini (por defecto `gemini-flash-lite-latest`).
-- `AI_CACHE=off`: desactiva la caché de respuestas de la IA.
-
----
-
-## Limitaciones conocidas
-
-- **Cobertura:** la profundidad de datos es completa solo en Cataluña. Fuera de Cataluña, Locatan ofrece muy pocos indicadores.
-- **Pesos propuestos por la IA:** los pesos de los criterios los propone la IA y por ahora el usuario no puede editarlos.
-- **El ahorro es una estimación orientativa.** Está expresado en porcentaje y se basa en un reparto de costes propuesto por la IA, no en un modelo de costes del negocio en euros.
-- **Suelo disponible:** no se tiene en cuenta el suelo industrial disponible ni el catastro (no hay datos abiertos en España). Una nave grande puede recomendarse en una zona urbana densa.
-- **Funciones de Locatan no disponibles en España:** búsqueda de parcelas, enriquecimiento catastral y tiempos en coche.
-
-## Próximos pasos
-
-- Criterios y pesos editables, con la justificación de cada uno.
-- Desglose de la nota de cada zona por criterio (cuántos puntos aporta cada uno).
-- Ahorro en euros a partir de datos del usuario (empleados, envíos, superficie) y costes unitarios con fuente.
-- Ampliación a otras regiones a medida que crezca la cobertura de Locatan.
+Optional variables:
+- `AGENT_MODEL` and `SAVINGS_MODEL`: change the Gemini model (default `gemini-flash-lite-latest`).
+- `AI_CACHE=off`: turns off the AI response cache.
 
 ---
 
-## Datos y licencias
+## Known limitations
 
-Los datos geográficos proceden de la [API de Locatan](https://www.locatan.com/docs/), que agrega fuentes oficiales: ICGC, Idescat, INE, Copernicus, JRC, CNMC, entre otras. La licencia de cada fuente se detalla en [`data/locatan-licences.json`](data/locatan-licences.json) y en el anexo de cada informe PDF.
+- **Coverage:** full data depth is only available in Catalonia. Outside Catalonia, Locatan offers very few indicators.
+- **AI-proposed weights:** the criteria weights are proposed by the AI and users cannot edit them yet.
+- **Savings are an indicative estimate.** They are expressed as a percentage and based on a cost split proposed by the AI, not on a cost model of the business in euros.
+- **Available land:** available industrial land and the land registry are not taken into account (there is no open data for them in Spain). A large warehouse may be recommended in a dense urban area.
+- **Locatan features not available in Spain:** parcel search, cadastral enrichment and driving times.
+
+## Next steps
+
+- Editable criteria and weights, each with its justification.
+- A breakdown of each zone's score by criterion (how many points each one contributes).
+- Savings in euros based on user inputs (employees, shipments, floor area) and sourced unit costs.
+- Expansion to other regions as Locatan's coverage grows.
+
+---
+
+## Data and licences
+
+The geographic data comes from the [Locatan API](https://www.locatan.com/docs/), which aggregates official sources such as ICGC, Idescat, INE, Copernicus, JRC and CNMC. The licence of each source is listed in [`data/locatan-licences.json`](data/locatan-licences.json) and in the appendix of every PDF report.
